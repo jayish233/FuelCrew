@@ -70,7 +70,7 @@ The Flutter UI is in place and runs on **in-memory fixtures**. There is no Supab
 flutter run
 ```
 
-Do not pass `--dart-define-from-file` until Auth and the project URL exist. The app opens on **Today** (Jayish, 12-day streak, 780 kcal left, the PDF meal list). Sign-in is not a gate.
+Without defines the app opens on **Today** (Jayish, 12-day streak, 780 kcal left, the PDF meal list) and sign-in is not a gate. With `--dart-define-from-file=.env.json` (local: `http://127.0.0.1:56321`), signed-out users land on `/sign-in`.
 
 Screens, all on the design tokens in `lib/app/theme/`:
 
@@ -113,8 +113,10 @@ Do not add tables, auth screens, or Drift yet.
 
 ### Step 2 — Profiles table
 
-- [ ] One migration: `profiles` as in `architecture.md` §4, plus the auth trigger that inserts a row on signup. RLS: read own row and crewmates later can wait; for this step, read/write own row only.
-- [ ] Leave the app on `FixtureProfileRepository`.
+- [x] One migration: `profiles` as in `architecture.md` §4, plus the auth trigger that inserts a row on signup. RLS: read own row and crewmates later can wait; for this step, read/write own row only.
+- [x] Leave the app on `FixtureProfileRepository`.
+
+Landed (4 Dec 2026): `20261204064113_profiles.sql` with select/insert/update-own policies and `handle_new_user()` (name from Google metadata, else email prefix). Local stack uses ports 563xx (API `http://127.0.0.1:56321`, Studio `:56323`) because other local Supabase projects hold 543xx/553xx.
 
 Done when: `supabase db reset` applies the migration, and a SQL check shows RLS is on.
 
@@ -122,9 +124,11 @@ Do not build crews, foods, or logs yet.
 
 ### Step 3 — Auth
 
-- [ ] Implement `AuthRepository` in `lib/features/auth/data/auth_repository.dart` with Google and email magic link. Keep the provider name `authRepositoryProvider`.
-- [ ] In `lib/app/router.dart`, send signed-out users to `/sign-in` and signed-in users with no body stats to `/onboarding`.
-- [ ] `Failure` messages still surface through the existing toast on `SignInScreen`.
+- [x] Implement `AuthRepository` in `lib/features/auth/data/auth_repository.dart` with Google and email magic link. Keep the provider name `authRepositoryProvider`.
+- [x] In `lib/app/router.dart`, send signed-out users to `/sign-in` and signed-in users with no body stats to `/onboarding`.
+- [x] `Failure` messages still surface through the existing toast on `SignInScreen`.
+
+Landed (4 Dec 2026): `SupabaseAuthRepository` (magic link + Google OAuth, redirect `fuelcrew://login-callback`), `SessionController` + `appRouterProvider` with `sessionRedirect()` (tested in `test/session_test.dart`). Sign-out moved to `AuthRepository` (covers Step 4's sign-out line). Onboarding completion is in-memory until Step 4. Google is enabled locally; its client ID/secret live in `supabase/.env` (gitignored, Web-application OAuth client with redirect `http://127.0.0.1:56321/auth/v1/callback`). Magic link verified against the local API; in-app tap-through on a simulator still to do.
 
 Done when: a magic-link or Google sign-in on the local project reaches onboarding, and sign-out returns to `/sign-in`.
 

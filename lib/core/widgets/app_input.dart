@@ -9,6 +9,7 @@ class AppInput extends StatelessWidget {
     this.onChanged,
     this.prefix,
     this.keyboardType,
+    this.focusNode,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class AppInput extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final Widget? prefix;
   final TextInputType? keyboardType;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +28,7 @@ class AppInput extends StatelessWidget {
       height: AppSize.touch,
       child: TextField(
         controller: controller,
+        focusNode: focusNode,
         onChanged: onChanged,
         keyboardType: keyboardType,
         style: context.type.body.copyWith(color: colors.foreground),

@@ -49,3 +49,9 @@ app.*.map.json
 
 # Supabase defines (real values never committed)
 .env.json
+# Supabase local secrets (Google OAuth etc.)
+supabase/.env
+
+# Supabase CLI runtime files (contain local secrets)
+supabase/.temp/
+supabase/.branches/

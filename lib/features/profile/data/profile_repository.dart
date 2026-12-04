@@ -7,8 +7,6 @@ part 'profile_repository.g.dart';
 abstract class ProfileRepository {
   UserProfile initial();
 
-  Future<Result<Unit>> signOut();
-
   Future<Result<Unit>> deleteAccount();
 }
 
@@ -28,11 +26,6 @@ final class FixtureProfileRepository implements ProfileRepository {
       heightCm: 175,
       goal: 'lose',
     );
-  }
-
-  @override
-  Future<Result<Unit>> signOut() async {
-    return const Failure('Backend not connected');
   }
 
   @override

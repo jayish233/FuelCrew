@@ -4,6 +4,7 @@ import 'package:fuelcrew/app/theme/tokens.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_input.dart';
+import 'package:fuelcrew/features/auth/presentation/session_controller.dart';
 import 'package:fuelcrew/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:fuelcrew/features/onboarding/presentation/onboarding_steps.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_controller.dart';
@@ -117,6 +118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ref
         .read(profileControllerProvider.notifier)
         .applyTargets(name: draft.name, input: draft.input, targets: targets);
+    ref.read(sessionControllerProvider.notifier).markOnboarded();
     context.go('/today');
   }
 }

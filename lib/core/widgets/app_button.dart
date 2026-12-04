@@ -17,6 +17,8 @@ class AppButton extends StatefulWidget {
     required this.onPressed,
     this.variant = AppButtonVariant.primary,
     this.expand = true,
+    this.leading,
+    this.trailing,
     super.key,
   });
 
@@ -24,6 +26,8 @@ class AppButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
   final bool expand;
+  final Widget? leading;
+  final Widget? trailing;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -52,14 +56,25 @@ class _AppButtonState extends State<AppButton> {
           width: widget.expand ? double.infinity : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-            child: Center(
-              child: Text(
-                widget.label,
-                style: context.type.body.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.leading case final leading?) ...[
+                  leading,
+                  const SizedBox(width: AppSpace.s8),
+                ],
+                Text(
+                  widget.label,
+                  style: context.type.body.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
+                if (widget.trailing case final trailing?) ...[
+                  const SizedBox(width: AppSpace.s8),
+                  trailing,
+                ],
+              ],
             ),
           ),
         ),

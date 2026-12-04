@@ -8,17 +8,13 @@ part of 'auth_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with Supabase Auth.
 
 @ProviderFor(authRepository)
 final authRepositoryProvider = AuthRepositoryProvider._();
 
-/// Fixture seam. Claude Code replaces this body with Supabase Auth.
-
 final class AuthRepositoryProvider
     extends $FunctionalProvider<AuthRepository, AuthRepository, AuthRepository>
     with $Provider<AuthRepository> {
-  /// Fixture seam. Claude Code replaces this body with Supabase Auth.
   AuthRepositoryProvider._()
     : super(
         from: null,
@@ -52,4 +48,4 @@ final class AuthRepositoryProvider
   }
 }
 
-String _$authRepositoryHash() => r'292101ee2ea2dc3642d2fcc8587953ec6a07e104';
+String _$authRepositoryHash() => r'2de44ce775840cae450a66e58360313ac62ddfdf';

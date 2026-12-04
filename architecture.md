@@ -66,7 +66,7 @@ Each feature: `data/` (repository + DTOs), `domain/` (models, pure logic), `pres
 
 ```sql
 profiles (
-  id uuid pk references auth.users,
+  id uuid pk references auth.users on delete cascade,
   display_name text, avatar_url text,
   sex text, birth_year int, height_cm numeric, activity_level text,
   goal text check (goal in ('lose','maintain','gain')), goal_rate numeric,

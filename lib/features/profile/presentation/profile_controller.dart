@@ -1,4 +1,5 @@
 import 'package:fuelcrew/core/result.dart';
+import 'package:fuelcrew/features/auth/data/auth_repository.dart';
 import 'package:fuelcrew/features/profile/data/profile_repository.dart';
 import 'package:fuelcrew/features/profile/domain/user_profile.dart';
 import 'package:fuelcrew/services/nutrition_calculator.dart';
@@ -33,7 +34,7 @@ class ProfileController extends _$ProfileController {
   }
 
   Future<String?> signOut() async {
-    final result = await ref.read(profileRepositoryProvider).signOut();
+    final result = await ref.read(authRepositoryProvider).signOut();
     return switch (result) {
       Success() => null,
       Failure(:final message) => message,

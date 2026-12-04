@@ -16,7 +16,7 @@ class AuthController extends _$AuthController {
 
   Future<String?> sendMagicLink(String email) async {
     final result = await ref.read(authRepositoryProvider).sendMagicLink(email);
-    return _message(result);
+    return _message(result) ?? 'Check your email for the sign-in link';
   }
 
   String? _message(Result<Unit> result) {

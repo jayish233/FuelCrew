@@ -41,7 +41,7 @@ final class ProfileControllerProvider
   }
 }
 
-String _$profileControllerHash() => r'388f413c6c3a0c445a861efb7a17995f427d6d99';
+String _$profileControllerHash() => r'fce8a0a9366c32e017d8916fbb6f3ee0eb4145df';
 
 abstract class _$ProfileController extends $Notifier<UserProfile> {
   UserProfile build();
