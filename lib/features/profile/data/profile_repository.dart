@@ -11,7 +11,10 @@ abstract class ProfileRepository {
   Future<Result<UserProfile>> load();
 
   /// Saves onboarding: body stats + targets on `profiles`, today's weight.
-  Future<Result<Unit>> saveOnboarding(UserProfile profile, NutritionInput input);
+  Future<Result<Unit>> saveOnboarding(
+    UserProfile profile,
+    NutritionInput input,
+  );
 
   Future<Result<Unit>> setShareMode(String shareMode);
 

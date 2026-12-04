@@ -32,6 +32,9 @@ abstract class FoodLog with _$FoodLog {
 
     /// The `foods` row this was logged from; null for quick add and AI scan.
     String? foodId,
+
+    /// `meal-photos` object path (`<uid>/<file>`), only if the user attached it.
+    String? photoPath,
   }) = _FoodLog;
 
   factory FoodLog.fromJson(Map<String, Object?> json) =>

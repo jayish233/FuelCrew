@@ -30,8 +30,7 @@ final class _FakeAuth implements AuthRepository {
   Future<Result<Unit>> signInWithGoogle() async => const Success(unit);
 
   @override
-  Future<Result<Unit>> sendMagicLink(String email) async =>
-      const Success(unit);
+  Future<Result<Unit>> sendMagicLink(String email) async => const Success(unit);
 
   @override
   Future<Result<Unit>> signOut() async {

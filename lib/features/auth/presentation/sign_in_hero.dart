@@ -152,14 +152,15 @@ class _GridPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
     final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [glow.withValues(alpha: 0.22), glow.withValues(alpha: 0)],
-      ).createShader(
-        Rect.fromCircle(
-          center: Offset(size.width / 2, size.height * 0.28),
-          radius: 220,
-        ),
-      );
+      ..shader =
+          RadialGradient(
+            colors: [glow.withValues(alpha: 0.22), glow.withValues(alpha: 0)],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(size.width / 2, size.height * 0.28),
+              radius: 220,
+            ),
+          );
     canvas.drawRect(Offset.zero & size, glowPaint);
   }
 

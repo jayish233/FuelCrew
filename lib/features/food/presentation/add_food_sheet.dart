@@ -42,14 +42,14 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   Widget build(BuildContext context) {
     final state = ref.watch(addFoodControllerProvider(widget.meal));
     final notifier = ref.read(addFoodControllerProvider(widget.meal).notifier);
-    ref.listen(
-      addFoodControllerProvider(widget.meal).select((s) => s.error),
-      (_, error) {
-        if (error != null) {
-          showAppToast(context, error);
-        }
-      },
-    );
+    ref.listen(addFoodControllerProvider(widget.meal).select((s) => s.error), (
+      _,
+      error,
+    ) {
+      if (error != null) {
+        showAppToast(context, error);
+      }
+    });
     FoodItem? selected;
     for (final food in state.foods) {
       if (food.id == state.selectedId) {
@@ -71,6 +71,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
             controller: _query,
             onChanged: notifier.setQuery,
             onScan: _scanBarcode,
+            onPhoto: _scanPhoto,
             onQuickAdd: _quickAdd,
           ),
           const SizedBox(height: AppSpace.s12),
@@ -121,6 +122,13 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     if (error != null && mounted) {
       showAppToast(context, error);
     }
+  }
+
+  /// The AI scan is a full screen; close this sheet so "Log all" lands on Today.
+  void _scanPhoto() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.push('/scan?meal=${widget.meal.name}'));
   }
 
   Future<void> _quickAdd() async {
@@ -202,12 +210,14 @@ class _SearchRow extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     required this.onScan,
+    required this.onPhoto,
     required this.onQuickAdd,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onScan;
+  final VoidCallback onPhoto;
   final VoidCallback onQuickAdd;
 
   @override
@@ -226,6 +236,8 @@ class _SearchRow extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
+        const SizedBox(width: AppSpace.s8),
+        _IconAction(icon: LucideIcons.camera, onPressed: onPhoto),
         const SizedBox(width: AppSpace.s8),
         _IconAction(icon: LucideIcons.scanBarcode, onPressed: onScan),
         const SizedBox(width: AppSpace.s8),

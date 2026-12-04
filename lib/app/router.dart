@@ -8,6 +8,7 @@ import 'package:fuelcrew/features/onboarding/presentation/onboarding_screen.dart
 import 'package:fuelcrew/features/profile/presentation/profile_screen.dart';
 import 'package:fuelcrew/features/progress/presentation/progress_screen.dart';
 import 'package:fuelcrew/features/shell/presentation/app_shell.dart';
+import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/presentation/today_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -102,7 +103,11 @@ GoRouter _buildRouter(ValueListenable<SessionStatus> session) => GoRouter(
     ),
     GoRoute(
       path: '/scan',
-      builder: (context, state) => const ScanReviewScreen(),
+      builder: (context, state) => ScanReviewScreen(
+        meal:
+            MealType.values.asNameMap()[state.uri.queryParameters['meal']] ??
+            MealType.dinner,
+      ),
     ),
     GoRoute(
       path: '/barcode',

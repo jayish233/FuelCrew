@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:fuelcrew/app/env.dart';
+import 'package:fuelcrew/core/ids.dart';
 import 'package:fuelcrew/core/result.dart';
 import 'package:fuelcrew/features/food/data/open_food_facts.dart';
 import 'package:fuelcrew/features/food/domain/food_item.dart';
@@ -25,7 +29,39 @@ abstract class FoodRepository {
   /// `food_id`. Foods already stored are returned unchanged.
   Future<Result<FoodItem>> ensureStored(FoodItem food);
 
-  List<ScanItem> sampleScan();
+  /// Sends a plate photo to the `scan-food` Edge Function. Never logs.
+  Future<Result<List<ScanItem>>> scanPhoto(Uint8List image, String mime);
+
+  /// Stores a photo the user chose to attach; returns its object path.
+  Future<Result<String>> uploadMealPhoto(Uint8List image, String mime);
+}
+
+/// Turns scan-food's `{items: [...]}` (whole-portion values) into review rows
+/// (per-100 g values, which the sheet rescales as the grams change).
+List<ScanItem> scanItemsFromJson(Object? data) {
+  final items = data is Map ? data['items'] : null;
+  if (items is! List) {
+    return const [];
+  }
+  double n(Object? value) => value is num ? value.toDouble() : 0;
+  return [
+    for (final item in items.whereType<Map<dynamic, dynamic>>())
+      if (item['name'] case final String name when name.isNotEmpty)
+        if (n(item['grams']) case final grams when grams > 0)
+          ScanItem(
+            id: newId(),
+            name: name,
+            grams: grams,
+            kcalPer100g: n(item['kcal']) / grams * 100,
+            proteinPer100g: n(item['protein_g']) / grams * 100,
+            carbsPer100g: n(item['carbs_g']) / grams * 100,
+            fatPer100g: n(item['fat_g']) / grams * 100,
+            confidence: item['confidence'] == 'high'
+                ? ScanConfidence.high
+                : ScanConfidence.checkPortion,
+            foodId: item['food_id'] as String?,
+          ),
+  ];
 }
 
 /// Turns free text into a prefix tsquery: "paneer bh" -> "paneer:* & bh:*".
@@ -179,40 +215,47 @@ final class FixtureFoodRepository implements FoodRepository {
   Future<Result<FoodItem>> ensureStored(FoodItem food) async => Success(food);
 
   @override
-  List<ScanItem> sampleScan() {
-    return const [
-      ScanItem(
-        id: 'scan-biryani',
-        name: 'Chicken biryani',
-        grams: 250,
-        kcalPer100g: 180,
-        proteinPer100g: 9.6,
-        carbsPer100g: 22,
-        fatPer100g: 5.6,
-        confidence: ScanConfidence.high,
-      ),
-      ScanItem(
-        id: 'scan-raita',
-        name: 'Raita',
-        grams: 100,
-        kcalPer100g: 60,
-        proteinPer100g: 3,
-        carbsPer100g: 5,
-        fatPer100g: 4,
-        confidence: ScanConfidence.high,
-      ),
-      ScanItem(
-        id: 'scan-salan',
-        name: 'Salan (gravy)',
-        grams: 80,
-        kcalPer100g: 150,
-        proteinPer100g: 6.25,
-        carbsPer100g: 15,
-        fatPer100g: 5,
-        confidence: ScanConfidence.checkPortion,
-      ),
-    ];
-  }
+  Future<Result<List<ScanItem>>> scanPhoto(
+    Uint8List image,
+    String mime,
+  ) async => const Success(samplePlate);
+
+  @override
+  Future<Result<String>> uploadMealPhoto(Uint8List image, String mime) async =>
+      const Failure('Photos are saved only when signed in');
+
+  static const samplePlate = [
+    ScanItem(
+      id: 'scan-biryani',
+      name: 'Chicken biryani',
+      grams: 250,
+      kcalPer100g: 180,
+      proteinPer100g: 9.6,
+      carbsPer100g: 22,
+      fatPer100g: 5.6,
+      confidence: ScanConfidence.high,
+    ),
+    ScanItem(
+      id: 'scan-raita',
+      name: 'Raita',
+      grams: 100,
+      kcalPer100g: 60,
+      proteinPer100g: 3,
+      carbsPer100g: 5,
+      fatPer100g: 4,
+      confidence: ScanConfidence.high,
+    ),
+    ScanItem(
+      id: 'scan-salan',
+      name: 'Salan (gravy)',
+      grams: 80,
+      kcalPer100g: 150,
+      proteinPer100g: 6.25,
+      carbsPer100g: 15,
+      fatPer100g: 5,
+      confidence: ScanConfidence.checkPortion,
+    ),
+  ];
 }
 
 final class SupabaseFoodRepository implements FoodRepository {
@@ -224,8 +267,6 @@ final class SupabaseFoodRepository implements FoodRepository {
 
   /// OFF search is rate-limited; repeat queries in a session hit this.
   final _offCache = <String, List<FoodItem>>{};
-
-  static const _fixtures = FixtureFoodRepository();
 
   @override
   Future<Result<List<FoodItem>>> search({
@@ -376,9 +417,49 @@ final class SupabaseFoodRepository implements FoodRepository {
     ];
   }
 
-  /// shortcut: AI scan stays on the fixture plate until Step 8.
   @override
-  List<ScanItem> sampleScan() => _fixtures.sampleScan();
+  Future<Result<List<ScanItem>>> scanPhoto(Uint8List image, String mime) async {
+    try {
+      final res = await _client.functions.invoke(
+        'scan-food',
+        body: {'image': base64Encode(image), 'mime': mime},
+      );
+      return Success(scanItemsFromJson(res.data));
+    } on FunctionException catch (e) {
+      // The function answers {error: "..."}, e.g. the 30-a-day limit (429).
+      final details = e.details;
+      final message = details is Map ? details['error'] : null;
+      return Failure(
+        message is String ? message : "Couldn't read that photo. Try again.",
+      );
+    } on Exception {
+      return const Failure('Network error. Try again.');
+    }
+  }
+
+  @override
+  Future<Result<String>> uploadMealPhoto(Uint8List image, String mime) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) {
+      return const Failure('Sign in to save photos');
+    }
+    final ext = mime == 'image/png' ? 'png' : 'jpg';
+    final path = '$uid/${newId()}.$ext';
+    try {
+      await _client.storage
+          .from('meal-photos')
+          .uploadBinary(
+            path,
+            image,
+            fileOptions: FileOptions(contentType: mime),
+          );
+      return Success(path);
+    } on StorageException catch (e) {
+      return Failure(e.message);
+    } on Exception {
+      return const Failure('Network error. Try again.');
+    }
+  }
 
   static FoodItem _toFood(Map<String, dynamic> row) {
     final source = row['source'] as String;

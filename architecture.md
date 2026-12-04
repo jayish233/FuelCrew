@@ -141,10 +141,10 @@ nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
 **Barcode** — `mobile_scanner` → `foods` by barcode → else OFF `/api/v2/product/{code}` → cache.
 
 **AI photo scan**
-1. App compresses photo → `POST` to Edge Function `scan-food` (multipart, user JWT).
-2. Function verifies JWT, increments `scan_usage` (rejects past 30/day), calls Gemini with the image + a strict JSON schema prompt (`responseMimeType: application/json`). Model from env `GEMINI_MODEL` (target Gemini 3.5 — confirm exact ID).
-3. Returns `[{name, grams, kcal, protein_g, carbs_g, fat_g, confidence}]`; function tries to match each name to `foods` for better macros.
-4. App shows the review sheet; user edits → items logged with `source = 'ai_scan'`.
+1. App resizes the photo (1024 px JPEG via `image_picker`) → `functions.invoke('scan-food')` with JSON `{image: base64, mime}` and the user JWT.
+2. Function verifies JWT, takes a scan via `take_scan()` (service role only; 30/day, day = Asia/Kolkata; 429 past the limit; `refund_scan()` if Gemini fails), calls Gemini with the image + a strict `responseSchema` (`responseMimeType: application/json`). Model from env `GEMINI_MODEL` (`gemini-3.5-flash`).
+3. Returns `{items: [{name, grams, kcal, protein_g, carbs_g, fat_g, confidence, food_id}], scans_left}` (whole-portion values, at most 15 items); an exact case-insensitive name match in `foods` replaces the macros with ours and sets `food_id`.
+4. App shows the review sheet; user edits → items logged with `source = 'ai_scan'` to the meal the sheet was opened for. If "Attach photo" is on, the photo is uploaded to `meal-photos/<uid>/<uuid>.jpg` first and its path set on each log's `photo_path`.
 
 **Nudge** — app calls Edge Function `send-nudge` → checks rate limit in `nudges` → sends FCM.
 

@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ScanItem {
 
- String get id; String get name; double get grams; double get kcalPer100g; double get proteinPer100g; double get carbsPer100g; double get fatPer100g; ScanConfidence get confidence;
+ String get id; String get name; double get grams; double get kcalPer100g; double get proteinPer100g; double get carbsPer100g; double get fatPer100g; ScanConfidence get confidence;/// Set when scan-food matched the name to a `foods` row.
+ String? get foodId;
 /// Create a copy of ScanItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $ScanItemCopyWith<ScanItem> get copyWith => _$ScanItemCopyWithImpl<ScanItem>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as ScanItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.grams, _this.grams) || other.grams == _this.grams)&&(identical(other.kcalPer100g, _this.kcalPer100g) || other.kcalPer100g == _this.kcalPer100g)&&(identical(other.proteinPer100g, _this.proteinPer100g) || other.proteinPer100g == _this.proteinPer100g)&&(identical(other.carbsPer100g, _this.carbsPer100g) || other.carbsPer100g == _this.carbsPer100g)&&(identical(other.fatPer100g, _this.fatPer100g) || other.fatPer100g == _this.fatPer100g)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScanItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.grams, _this.grams) || other.grams == _this.grams)&&(identical(other.kcalPer100g, _this.kcalPer100g) || other.kcalPer100g == _this.kcalPer100g)&&(identical(other.proteinPer100g, _this.proteinPer100g) || other.proteinPer100g == _this.proteinPer100g)&&(identical(other.carbsPer100g, _this.carbsPer100g) || other.carbsPer100g == _this.carbsPer100g)&&(identical(other.fatPer100g, _this.fatPer100g) || other.fatPer100g == _this.fatPer100g)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence)&&(identical(other.foodId, _this.foodId) || other.foodId == _this.foodId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ScanItem;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.grams,_this.kcalPer100g,_this.proteinPer100g,_this.carbsPer100g,_this.fatPer100g,_this.confidence);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.grams,_this.kcalPer100g,_this.proteinPer100g,_this.carbsPer100g,_this.fatPer100g,_this.confidence,_this.foodId);
 }
 
 @override
 String toString() {
   final _this = this as ScanItem;
-  return 'ScanItem(id: ${_this.id}, name: ${_this.name}, grams: ${_this.grams}, kcalPer100g: ${_this.kcalPer100g}, proteinPer100g: ${_this.proteinPer100g}, carbsPer100g: ${_this.carbsPer100g}, fatPer100g: ${_this.fatPer100g}, confidence: ${_this.confidence})';
+  return 'ScanItem(id: ${_this.id}, name: ${_this.name}, grams: ${_this.grams}, kcalPer100g: ${_this.kcalPer100g}, proteinPer100g: ${_this.proteinPer100g}, carbsPer100g: ${_this.carbsPer100g}, fatPer100g: ${_this.fatPer100g}, confidence: ${_this.confidence}, foodId: ${_this.foodId})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $ScanItemCopyWith<$Res>  {
   factory $ScanItemCopyWith(ScanItem value, $Res Function(ScanItem) _then) = _$ScanItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, double grams, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, ScanConfidence confidence
+ String id, String name, double grams, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, ScanConfidence confidence, String? foodId
 });
 
 
@@ -71,7 +72,7 @@ class _$ScanItemCopyWithImpl<$Res>
 
 /// Create a copy of ScanItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? grams = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? confidence = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? grams = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? confidence = null,Object? foodId = freezed,}) {
   return _then(ScanItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -81,7 +82,8 @@ as double,proteinPer100g: null == proteinPer100g ? _self.proteinPer100g : protei
 as double,carbsPer100g: null == carbsPer100g ? _self.carbsPer100g : carbsPer100g // ignore: cast_nullable_to_non_nullable
 as double,fatPer100g: null == fatPer100g ? _self.fatPer100g : fatPer100g // ignore: cast_nullable_to_non_nullable
 as double,confidence: null == confidence ? _self.confidence : confidence // ignore: cast_nullable_to_non_nullable
-as ScanConfidence,
+as ScanConfidence,foodId: freezed == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -166,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence,  String? foodId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ScanItem() when $default != null:
-return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence);case _:
+return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence,_that.foodId);case _:
   return orElse();
 
 }
@@ -187,10 +189,10 @@ return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinP
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence,  String? foodId)  $default,) {final _that = this;
 switch (_that) {
 case _ScanItem():
-return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence);case _:
+return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence,_that.foodId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +209,10 @@ return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinP
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  double grams,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  ScanConfidence confidence,  String? foodId)?  $default,) {final _that = this;
 switch (_that) {
 case _ScanItem() when $default != null:
-return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence);case _:
+return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.confidence,_that.foodId);case _:
   return null;
 
 }
@@ -222,7 +224,7 @@ return $default(_that.id,_that.name,_that.grams,_that.kcalPer100g,_that.proteinP
 @JsonSerializable()
 
 class _ScanItem implements ScanItem {
-  const _ScanItem({required this.id, required this.name, required this.grams, required this.kcalPer100g, required this.proteinPer100g, required this.carbsPer100g, required this.fatPer100g, required this.confidence});
+  const _ScanItem({required this.id, required this.name, required this.grams, required this.kcalPer100g, required this.proteinPer100g, required this.carbsPer100g, required this.fatPer100g, required this.confidence, this.foodId});
   factory _ScanItem.fromJson(Map<String, dynamic> json) => _$ScanItemFromJson(json);
 
 @override final  String id;
@@ -233,6 +235,8 @@ class _ScanItem implements ScanItem {
 @override final  double carbsPer100g;
 @override final  double fatPer100g;
 @override final  ScanConfidence confidence;
+/// Set when scan-food matched the name to a `foods` row.
+@override final  String? foodId;
 
 /// Create a copy of ScanItem
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +251,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScanItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.grams, grams) || other.grams == grams)&&(identical(other.kcalPer100g, kcalPer100g) || other.kcalPer100g == kcalPer100g)&&(identical(other.proteinPer100g, proteinPer100g) || other.proteinPer100g == proteinPer100g)&&(identical(other.carbsPer100g, carbsPer100g) || other.carbsPer100g == carbsPer100g)&&(identical(other.fatPer100g, fatPer100g) || other.fatPer100g == fatPer100g)&&(identical(other.confidence, confidence) || other.confidence == confidence));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScanItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.grams, grams) || other.grams == grams)&&(identical(other.kcalPer100g, kcalPer100g) || other.kcalPer100g == kcalPer100g)&&(identical(other.proteinPer100g, proteinPer100g) || other.proteinPer100g == proteinPer100g)&&(identical(other.carbsPer100g, carbsPer100g) || other.carbsPer100g == carbsPer100g)&&(identical(other.fatPer100g, fatPer100g) || other.fatPer100g == fatPer100g)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.foodId, foodId) || other.foodId == foodId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,grams,kcalPer100g,proteinPer100g,carbsPer100g,fatPer100g,confidence);
+    return Object.hash(runtimeType,id,name,grams,kcalPer100g,proteinPer100g,carbsPer100g,fatPer100g,confidence,foodId);
 }
 
 @override
 String toString() {
-    return 'ScanItem(id: $id, name: $name, grams: $grams, kcalPer100g: $kcalPer100g, proteinPer100g: $proteinPer100g, carbsPer100g: $carbsPer100g, fatPer100g: $fatPer100g, confidence: $confidence)';
+    return 'ScanItem(id: $id, name: $name, grams: $grams, kcalPer100g: $kcalPer100g, proteinPer100g: $proteinPer100g, carbsPer100g: $carbsPer100g, fatPer100g: $fatPer100g, confidence: $confidence, foodId: $foodId)';
 }
 
 
@@ -269,7 +273,7 @@ abstract mixin class _$ScanItemCopyWith<$Res> implements $ScanItemCopyWith<$Res>
   factory _$ScanItemCopyWith(_ScanItem value, $Res Function(_ScanItem) _then) = __$ScanItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, double grams, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, ScanConfidence confidence
+ String id, String name, double grams, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, ScanConfidence confidence, String? foodId
 });
 
 
@@ -286,7 +290,7 @@ class __$ScanItemCopyWithImpl<$Res>
 
 /// Create a copy of ScanItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? grams = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? confidence = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? grams = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? confidence = null,Object? foodId = freezed,}) {
   return _then(_ScanItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -296,7 +300,8 @@ as double,proteinPer100g: null == proteinPer100g ? _self.proteinPer100g : protei
 as double,carbsPer100g: null == carbsPer100g ? _self.carbsPer100g : carbsPer100g // ignore: cast_nullable_to_non_nullable
 as double,fatPer100g: null == fatPer100g ? _self.fatPer100g : fatPer100g // ignore: cast_nullable_to_non_nullable
 as double,confidence: null == confidence ? _self.confidence : confidence // ignore: cast_nullable_to_non_nullable
-as ScanConfidence,
+as ScanConfidence,foodId: freezed == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -16,6 +16,9 @@ abstract class ScanItem with _$ScanItem {
     required double carbsPer100g,
     required double fatPer100g,
     required ScanConfidence confidence,
+
+    /// Set when scan-food matched the name to a `foods` row.
+    String? foodId,
   }) = _ScanItem;
 
   factory ScanItem.fromJson(Map<String, Object?> json) =>

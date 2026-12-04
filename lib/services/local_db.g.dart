@@ -134,6 +134,17 @@ class $LocalFoodLogsTable extends LocalFoodLogs
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -173,6 +184,7 @@ class $LocalFoodLogsTable extends LocalFoodLogs
     carbsG,
     fatG,
     source,
+    photoPath,
     createdAt,
     synced,
   ];
@@ -293,6 +305,12 @@ class $LocalFoodLogsTable extends LocalFoodLogs
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -368,6 +386,10 @@ class $LocalFoodLogsTable extends LocalFoodLogs
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -401,6 +423,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
   final double carbsG;
   final double fatG;
   final String source;
+  final String? photoPath;
   final DateTime createdAt;
   final bool synced;
   const LocalFoodLog({
@@ -417,6 +440,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
     required this.carbsG,
     required this.fatG,
     required this.source,
+    this.photoPath,
     required this.createdAt,
     required this.synced,
   });
@@ -438,6 +462,9 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
     map['carbs_g'] = Variable<double>(carbsG);
     map['fat_g'] = Variable<double>(fatG);
     map['source'] = Variable<String>(source);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['synced'] = Variable<bool>(synced);
     return map;
@@ -460,6 +487,9 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
       carbsG: Value(carbsG),
       fatG: Value(fatG),
       source: Value(source),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
       createdAt: Value(createdAt),
       synced: Value(synced),
     );
@@ -484,6 +514,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
       carbsG: serializer.fromJson<double>(json['carbsG']),
       fatG: serializer.fromJson<double>(json['fatG']),
       source: serializer.fromJson<String>(json['source']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       synced: serializer.fromJson<bool>(json['synced']),
     );
@@ -505,6 +536,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
       'carbsG': serializer.toJson<double>(carbsG),
       'fatG': serializer.toJson<double>(fatG),
       'source': serializer.toJson<String>(source),
+      'photoPath': serializer.toJson<String?>(photoPath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'synced': serializer.toJson<bool>(synced),
     };
@@ -524,6 +556,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
     double? carbsG,
     double? fatG,
     String? source,
+    Value<String?> photoPath = const Value.absent(),
     DateTime? createdAt,
     bool? synced,
   }) => LocalFoodLog(
@@ -540,6 +573,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
     carbsG: carbsG ?? this.carbsG,
     fatG: fatG ?? this.fatG,
     source: source ?? this.source,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
     createdAt: createdAt ?? this.createdAt,
     synced: synced ?? this.synced,
   );
@@ -560,6 +594,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
       carbsG: data.carbsG.present ? data.carbsG.value : this.carbsG,
       fatG: data.fatG.present ? data.fatG.value : this.fatG,
       source: data.source.present ? data.source.value : this.source,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       synced: data.synced.present ? data.synced.value : this.synced,
     );
@@ -581,6 +616,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
           ..write('carbsG: $carbsG, ')
           ..write('fatG: $fatG, ')
           ..write('source: $source, ')
+          ..write('photoPath: $photoPath, ')
           ..write('createdAt: $createdAt, ')
           ..write('synced: $synced')
           ..write(')'))
@@ -602,6 +638,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
     carbsG,
     fatG,
     source,
+    photoPath,
     createdAt,
     synced,
   );
@@ -622,6 +659,7 @@ class LocalFoodLog extends DataClass implements Insertable<LocalFoodLog> {
           other.carbsG == this.carbsG &&
           other.fatG == this.fatG &&
           other.source == this.source &&
+          other.photoPath == this.photoPath &&
           other.createdAt == this.createdAt &&
           other.synced == this.synced);
 }
@@ -640,6 +678,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
   final Value<double> carbsG;
   final Value<double> fatG;
   final Value<String> source;
+  final Value<String?> photoPath;
   final Value<DateTime> createdAt;
   final Value<bool> synced;
   final Value<int> rowid;
@@ -657,6 +696,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
     this.carbsG = const Value.absent(),
     this.fatG = const Value.absent(),
     this.source = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.synced = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -675,6 +715,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
     required double carbsG,
     required double fatG,
     required String source,
+    this.photoPath = const Value.absent(),
     required DateTime createdAt,
     this.synced = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -705,6 +746,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
     Expression<double>? carbsG,
     Expression<double>? fatG,
     Expression<String>? source,
+    Expression<String>? photoPath,
     Expression<DateTime>? createdAt,
     Expression<bool>? synced,
     Expression<int>? rowid,
@@ -723,6 +765,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
       if (carbsG != null) 'carbs_g': carbsG,
       if (fatG != null) 'fat_g': fatG,
       if (source != null) 'source': source,
+      if (photoPath != null) 'photo_path': photoPath,
       if (createdAt != null) 'created_at': createdAt,
       if (synced != null) 'synced': synced,
       if (rowid != null) 'rowid': rowid,
@@ -743,6 +786,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
     Value<double>? carbsG,
     Value<double>? fatG,
     Value<String>? source,
+    Value<String?>? photoPath,
     Value<DateTime>? createdAt,
     Value<bool>? synced,
     Value<int>? rowid,
@@ -761,6 +805,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
       carbsG: carbsG ?? this.carbsG,
       fatG: fatG ?? this.fatG,
       source: source ?? this.source,
+      photoPath: photoPath ?? this.photoPath,
       createdAt: createdAt ?? this.createdAt,
       synced: synced ?? this.synced,
       rowid: rowid ?? this.rowid,
@@ -809,6 +854,9 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -837,6 +885,7 @@ class LocalFoodLogsCompanion extends UpdateCompanion<LocalFoodLog> {
           ..write('carbsG: $carbsG, ')
           ..write('fatG: $fatG, ')
           ..write('source: $source, ')
+          ..write('photoPath: $photoPath, ')
           ..write('createdAt: $createdAt, ')
           ..write('synced: $synced, ')
           ..write('rowid: $rowid')
@@ -1187,6 +1236,7 @@ typedef $$LocalFoodLogsTableCreateCompanionBuilder =
       required double carbsG,
       required double fatG,
       required String source,
+      Value<String?> photoPath,
       required DateTime createdAt,
       Value<bool> synced,
       Value<int> rowid,
@@ -1206,6 +1256,7 @@ typedef $$LocalFoodLogsTableUpdateCompanionBuilder =
       Value<double> carbsG,
       Value<double> fatG,
       Value<String> source,
+      Value<String?> photoPath,
       Value<DateTime> createdAt,
       Value<bool> synced,
       Value<int> rowid,
@@ -1282,6 +1333,11 @@ class $$LocalFoodLogsTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1370,6 +1426,11 @@ class $$LocalFoodLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -1431,6 +1492,9 @@ class $$LocalFoodLogsTableAnnotationComposer
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -1482,6 +1546,7 @@ class $$LocalFoodLogsTableTableManager
                 Value<double> carbsG = const Value.absent(),
                 Value<double> fatG = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> synced = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1499,6 +1564,7 @@ class $$LocalFoodLogsTableTableManager
                 carbsG: carbsG,
                 fatG: fatG,
                 source: source,
+                photoPath: photoPath,
                 createdAt: createdAt,
                 synced: synced,
                 rowid: rowid,
@@ -1518,6 +1584,7 @@ class $$LocalFoodLogsTableTableManager
                 required double carbsG,
                 required double fatG,
                 required String source,
+                Value<String?> photoPath = const Value.absent(),
                 required DateTime createdAt,
                 Value<bool> synced = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -1535,6 +1602,7 @@ class $$LocalFoodLogsTableTableManager
                 carbsG: carbsG,
                 fatG: fatG,
                 source: source,
+                photoPath: photoPath,
                 createdAt: createdAt,
                 synced: synced,
                 rowid: rowid,

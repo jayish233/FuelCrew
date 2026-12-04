@@ -13,7 +13,7 @@ part of 'scan_controller.dart';
 final scanControllerProvider = ScanControllerProvider._();
 
 final class ScanControllerProvider
-    extends $NotifierProvider<ScanController, List<ScanItem>> {
+    extends $NotifierProvider<ScanController, ScanState> {
   ScanControllerProvider._()
     : super(
         from: null,
@@ -33,27 +33,27 @@ final class ScanControllerProvider
   ScanController create() => ScanController();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<ScanItem> value) {
+  Override overrideWithValue(ScanState value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<List<ScanItem>>(value),
+      providerOverride: $SyncValueProvider<ScanState>(value),
     );
   }
 }
 
-String _$scanControllerHash() => r'0abc9e907f47804f3f1c18b17a1067b84d6c1ef8';
+String _$scanControllerHash() => r'f004d4aeb91a09898929de57a655e91d4c25d943';
 
-abstract class _$ScanController extends $Notifier<List<ScanItem>> {
-  List<ScanItem> build();
+abstract class _$ScanController extends $Notifier<ScanState> {
+  ScanState build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<ScanItem>, List<ScanItem>>;
+    final ref = this.ref as $Ref<ScanState, ScanState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<List<ScanItem>, List<ScanItem>>,
-              List<ScanItem>,
+              AnyNotifier<ScanState, ScanState>,
+              ScanState,
               Object?,
               Object?
             >;

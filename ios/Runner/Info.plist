@@ -11,7 +11,9 @@
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>FuelCrew uses the camera to scan food barcodes.</string>
+	<string>FuelCrew uses the camera to scan food barcodes and photograph your plate.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FuelCrew reads the plate photo you pick so it can estimate the food on it.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

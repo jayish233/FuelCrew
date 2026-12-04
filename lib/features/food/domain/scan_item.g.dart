@@ -15,6 +15,7 @@ _ScanItem _$ScanItemFromJson(Map<String, dynamic> json) => _ScanItem(
   carbsPer100g: (json['carbsPer100g'] as num).toDouble(),
   fatPer100g: (json['fatPer100g'] as num).toDouble(),
   confidence: $enumDecode(_$ScanConfidenceEnumMap, json['confidence']),
+  foodId: json['foodId'] as String?,
 );
 
 Map<String, dynamic> _$ScanItemToJson(_ScanItem instance) => <String, dynamic>{
@@ -26,6 +27,7 @@ Map<String, dynamic> _$ScanItemToJson(_ScanItem instance) => <String, dynamic>{
   'carbsPer100g': instance.carbsPer100g,
   'fatPer100g': instance.fatPer100g,
   'confidence': _$ScanConfidenceEnumMap[instance.confidence]!,
+  'foodId': instance.foodId,
 };
 
 const _$ScanConfidenceEnumMap = {

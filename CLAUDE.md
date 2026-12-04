@@ -82,7 +82,7 @@ Screens, all on the design tokens in `lib/app/theme/`:
 | `/profile` | Targets, theme, privacy toggle, replay onboarding, sign-out, delete account (Supabase when `.env.json` is set; fixtures otherwise). |
 | `/onboarding` | Five steps. Targets come from `services/nutrition_calculator.dart` and update the profile. |
 | `/sign-in` | Google + magic link layout. Both call `AuthRepository` and toast the failure. |
-| `/scan` | Editable AI review. "Log all to Dinner" writes `source: ai_scan` logs. Never auto-logs. |
+| `/scan?meal=` | AI photo scan: take or pick a photo, Gemini fills the editable review, "Log all to <meal>" writes `source: ai_scan` logs. Never auto-logs. Opened from the camera icon on the add-food sheet. Fixture plate without `.env.json`. |
 
 Shared widgets live in `lib/core/widgets/`. Icons are `lucide_icons_flutter` (the older `lucide_icons` package subclasses `IconData`, which is final on this Flutter SDK).
 
@@ -179,10 +179,12 @@ Done when: a known barcode resolves to a food and the next scan of that code hit
 
 ### Step 8 — AI photo scan
 
-- [ ] Edge Function `supabase/functions/scan-food`: verify the JWT, enforce 30 scans/user/day in `scan_usage`, call Gemini with `GEMINI_MODEL`, return the JSON list from `architecture.md` §6.
-- [ ] The app compresses the photo, posts it to that function, and fills the existing review sheet. Logging still happens only from "Log all to Dinner", with `source = 'ai_scan'`.
-- [ ] Give the AI scan an entry point again (the add-food sheet's scan icon became the barcode scanner in Step 7), e.g. a camera icon next to it.
-- [ ] Store the photo only if the user attaches it. Path `uid/…` in the `meal-photos` bucket, with the RLS from `architecture.md` §5.
+- [x] Edge Function `supabase/functions/scan-food`: verify the JWT, enforce 30 scans/user/day in `scan_usage`, call Gemini with `GEMINI_MODEL`, return the JSON list from `architecture.md` §6.
+- [x] The app compresses the photo, posts it to that function, and fills the existing review sheet. Logging still happens only from "Log all to Dinner", with `source = 'ai_scan'`.
+- [x] Give the AI scan an entry point again (the add-food sheet's scan icon became the barcode scanner in Step 7), e.g. a camera icon next to it.
+- [x] Store the photo only if the user attaches it. Path `uid/…` in the `meal-photos` bucket, with the RLS from `architecture.md` §5.
+
+Landed (4 Dec 2026): migration `20261204094052` (`scan_usage` read-own RLS; `take_scan`/`refund_scan` callable only by the service role; limit resets at midnight IST; private `meal-photos` bucket, own-folder read/upload/delete, crewmate read waits for Step 9). `scan-food` takes JSON `{image: base64, mime}` (not multipart), returns 429 past 30/day, refunds the scan if Gemini fails, and swaps in our `foods` per-100 g values on an exact name match (`food_id` set); pure helpers tested with `deno test`. App: `image_picker` (camera or library, resized to 1024 px JPEG on the phone), `ScanController`/`ScanState`, "Log all to <meal>" uses the meal the sheet was opened for, attach-photo toggle (off by default; a failed upload logs without the photo and says so). `FoodLog.photoPath` + Drift schema v2 (`photo_path` column, migration tested). Verified live with a real thali photo through the Dart repository (7 rows, 4 matched), upload isolation between users, 401/429, and zero logs before the button. Run `supabase functions serve --env-file supabase/functions/.env` locally; hosted needs `supabase secrets set GEMINI_API_KEY=… GEMINI_MODEL=…` and `supabase functions deploy scan-food`.
 
 Done when: a plate photo produces editable rows, a denied over-limit scan shows an error toast, and nothing is logged before the button press.
 

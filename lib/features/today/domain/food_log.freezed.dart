@@ -17,7 +17,8 @@ T _$identity<T>(T value) => value;
 mixin _$FoodLog {
 
  String get id; String get clientId; DateTime get logDate; MealType get meal; String get label; String get servingLabel; double get grams; double get kcal; double get proteinG; double get carbsG; double get fatG; String get source;/// The `foods` row this was logged from; null for quick add and AI scan.
- String? get foodId;
+ String? get foodId;/// `meal-photos` object path (`<uid>/<file>`), only if the user attached it.
+ String? get photoPath;
 /// Create a copy of FoodLog
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +32,20 @@ $FoodLogCopyWith<FoodLog> get copyWith => _$FoodLogCopyWithImpl<FoodLog>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as FoodLog;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodLog&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.clientId, _this.clientId) || other.clientId == _this.clientId)&&(identical(other.logDate, _this.logDate) || other.logDate == _this.logDate)&&(identical(other.meal, _this.meal) || other.meal == _this.meal)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.servingLabel, _this.servingLabel) || other.servingLabel == _this.servingLabel)&&(identical(other.grams, _this.grams) || other.grams == _this.grams)&&(identical(other.kcal, _this.kcal) || other.kcal == _this.kcal)&&(identical(other.proteinG, _this.proteinG) || other.proteinG == _this.proteinG)&&(identical(other.carbsG, _this.carbsG) || other.carbsG == _this.carbsG)&&(identical(other.fatG, _this.fatG) || other.fatG == _this.fatG)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.foodId, _this.foodId) || other.foodId == _this.foodId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodLog&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.clientId, _this.clientId) || other.clientId == _this.clientId)&&(identical(other.logDate, _this.logDate) || other.logDate == _this.logDate)&&(identical(other.meal, _this.meal) || other.meal == _this.meal)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.servingLabel, _this.servingLabel) || other.servingLabel == _this.servingLabel)&&(identical(other.grams, _this.grams) || other.grams == _this.grams)&&(identical(other.kcal, _this.kcal) || other.kcal == _this.kcal)&&(identical(other.proteinG, _this.proteinG) || other.proteinG == _this.proteinG)&&(identical(other.carbsG, _this.carbsG) || other.carbsG == _this.carbsG)&&(identical(other.fatG, _this.fatG) || other.fatG == _this.fatG)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.foodId, _this.foodId) || other.foodId == _this.foodId)&&(identical(other.photoPath, _this.photoPath) || other.photoPath == _this.photoPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as FoodLog;
-  return Object.hash(runtimeType,_this.id,_this.clientId,_this.logDate,_this.meal,_this.label,_this.servingLabel,_this.grams,_this.kcal,_this.proteinG,_this.carbsG,_this.fatG,_this.source,_this.foodId);
+  return Object.hash(runtimeType,_this.id,_this.clientId,_this.logDate,_this.meal,_this.label,_this.servingLabel,_this.grams,_this.kcal,_this.proteinG,_this.carbsG,_this.fatG,_this.source,_this.foodId,_this.photoPath);
 }
 
 @override
 String toString() {
   final _this = this as FoodLog;
-  return 'FoodLog(id: ${_this.id}, clientId: ${_this.clientId}, logDate: ${_this.logDate}, meal: ${_this.meal}, label: ${_this.label}, servingLabel: ${_this.servingLabel}, grams: ${_this.grams}, kcal: ${_this.kcal}, proteinG: ${_this.proteinG}, carbsG: ${_this.carbsG}, fatG: ${_this.fatG}, source: ${_this.source}, foodId: ${_this.foodId})';
+  return 'FoodLog(id: ${_this.id}, clientId: ${_this.clientId}, logDate: ${_this.logDate}, meal: ${_this.meal}, label: ${_this.label}, servingLabel: ${_this.servingLabel}, grams: ${_this.grams}, kcal: ${_this.kcal}, proteinG: ${_this.proteinG}, carbsG: ${_this.carbsG}, fatG: ${_this.fatG}, source: ${_this.source}, foodId: ${_this.foodId}, photoPath: ${_this.photoPath})';
 }
 
 
@@ -55,7 +56,7 @@ abstract mixin class $FoodLogCopyWith<$Res>  {
   factory $FoodLogCopyWith(FoodLog value, $Res Function(FoodLog) _then) = _$FoodLogCopyWithImpl;
 @useResult
 $Res call({
- String id, String clientId, DateTime logDate, MealType meal, String label, String servingLabel, double grams, double kcal, double proteinG, double carbsG, double fatG, String source, String? foodId
+ String id, String clientId, DateTime logDate, MealType meal, String label, String servingLabel, double grams, double kcal, double proteinG, double carbsG, double fatG, String source, String? foodId, String? photoPath
 });
 
 
@@ -72,7 +73,7 @@ class _$FoodLogCopyWithImpl<$Res>
 
 /// Create a copy of FoodLog
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientId = null,Object? logDate = null,Object? meal = null,Object? label = null,Object? servingLabel = null,Object? grams = null,Object? kcal = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? source = null,Object? foodId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? clientId = null,Object? logDate = null,Object? meal = null,Object? label = null,Object? servingLabel = null,Object? grams = null,Object? kcal = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? source = null,Object? foodId = freezed,Object? photoPath = freezed,}) {
   return _then(FoodLog(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientId: null == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
@@ -87,6 +88,7 @@ as double,carbsG: null == carbsG ? _self.carbsG : carbsG // ignore: cast_nullabl
 as double,fatG: null == fatG ? _self.fatG : fatG // ignore: cast_nullable_to_non_nullable
 as double,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,foodId: freezed == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
+as String?,photoPath: freezed == photoPath ? _self.photoPath : photoPath // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -172,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId,  String? photoPath)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FoodLog() when $default != null:
-return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId);case _:
+return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId,_that.photoPath);case _:
   return orElse();
 
 }
@@ -193,10 +195,10 @@ return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId,  String? photoPath)  $default,) {final _that = this;
 switch (_that) {
 case _FoodLog():
-return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId);case _:
+return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId,_that.photoPath);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -213,10 +215,10 @@ return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String clientId,  DateTime logDate,  MealType meal,  String label,  String servingLabel,  double grams,  double kcal,  double proteinG,  double carbsG,  double fatG,  String source,  String? foodId,  String? photoPath)?  $default,) {final _that = this;
 switch (_that) {
 case _FoodLog() when $default != null:
-return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId);case _:
+return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_that.servingLabel,_that.grams,_that.kcal,_that.proteinG,_that.carbsG,_that.fatG,_that.source,_that.foodId,_that.photoPath);case _:
   return null;
 
 }
@@ -228,7 +230,7 @@ return $default(_that.id,_that.clientId,_that.logDate,_that.meal,_that.label,_th
 @JsonSerializable()
 
 class _FoodLog implements FoodLog {
-  const _FoodLog({required this.id, required this.clientId, required this.logDate, required this.meal, required this.label, required this.servingLabel, required this.grams, required this.kcal, required this.proteinG, required this.carbsG, required this.fatG, this.source = 'manual', this.foodId});
+  const _FoodLog({required this.id, required this.clientId, required this.logDate, required this.meal, required this.label, required this.servingLabel, required this.grams, required this.kcal, required this.proteinG, required this.carbsG, required this.fatG, this.source = 'manual', this.foodId, this.photoPath});
   factory _FoodLog.fromJson(Map<String, dynamic> json) => _$FoodLogFromJson(json);
 
 @override final  String id;
@@ -245,6 +247,8 @@ class _FoodLog implements FoodLog {
 @override@JsonKey() final  String source;
 /// The `foods` row this was logged from; null for quick add and AI scan.
 @override final  String? foodId;
+/// `meal-photos` object path (`<uid>/<file>`), only if the user attached it.
+@override final  String? photoPath;
 
 /// Create a copy of FoodLog
 /// with the given fields replaced by the non-null parameter values.
@@ -259,18 +263,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FoodLog&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.logDate, logDate) || other.logDate == logDate)&&(identical(other.meal, meal) || other.meal == meal)&&(identical(other.label, label) || other.label == label)&&(identical(other.servingLabel, servingLabel) || other.servingLabel == servingLabel)&&(identical(other.grams, grams) || other.grams == grams)&&(identical(other.kcal, kcal) || other.kcal == kcal)&&(identical(other.proteinG, proteinG) || other.proteinG == proteinG)&&(identical(other.carbsG, carbsG) || other.carbsG == carbsG)&&(identical(other.fatG, fatG) || other.fatG == fatG)&&(identical(other.source, source) || other.source == source)&&(identical(other.foodId, foodId) || other.foodId == foodId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FoodLog&&(identical(other.id, id) || other.id == id)&&(identical(other.clientId, clientId) || other.clientId == clientId)&&(identical(other.logDate, logDate) || other.logDate == logDate)&&(identical(other.meal, meal) || other.meal == meal)&&(identical(other.label, label) || other.label == label)&&(identical(other.servingLabel, servingLabel) || other.servingLabel == servingLabel)&&(identical(other.grams, grams) || other.grams == grams)&&(identical(other.kcal, kcal) || other.kcal == kcal)&&(identical(other.proteinG, proteinG) || other.proteinG == proteinG)&&(identical(other.carbsG, carbsG) || other.carbsG == carbsG)&&(identical(other.fatG, fatG) || other.fatG == fatG)&&(identical(other.source, source) || other.source == source)&&(identical(other.foodId, foodId) || other.foodId == foodId)&&(identical(other.photoPath, photoPath) || other.photoPath == photoPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,clientId,logDate,meal,label,servingLabel,grams,kcal,proteinG,carbsG,fatG,source,foodId);
+    return Object.hash(runtimeType,id,clientId,logDate,meal,label,servingLabel,grams,kcal,proteinG,carbsG,fatG,source,foodId,photoPath);
 }
 
 @override
 String toString() {
-    return 'FoodLog(id: $id, clientId: $clientId, logDate: $logDate, meal: $meal, label: $label, servingLabel: $servingLabel, grams: $grams, kcal: $kcal, proteinG: $proteinG, carbsG: $carbsG, fatG: $fatG, source: $source, foodId: $foodId)';
+    return 'FoodLog(id: $id, clientId: $clientId, logDate: $logDate, meal: $meal, label: $label, servingLabel: $servingLabel, grams: $grams, kcal: $kcal, proteinG: $proteinG, carbsG: $carbsG, fatG: $fatG, source: $source, foodId: $foodId, photoPath: $photoPath)';
 }
 
 
@@ -281,7 +285,7 @@ abstract mixin class _$FoodLogCopyWith<$Res> implements $FoodLogCopyWith<$Res> {
   factory _$FoodLogCopyWith(_FoodLog value, $Res Function(_FoodLog) _then) = __$FoodLogCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String clientId, DateTime logDate, MealType meal, String label, String servingLabel, double grams, double kcal, double proteinG, double carbsG, double fatG, String source, String? foodId
+ String id, String clientId, DateTime logDate, MealType meal, String label, String servingLabel, double grams, double kcal, double proteinG, double carbsG, double fatG, String source, String? foodId, String? photoPath
 });
 
 
@@ -298,7 +302,7 @@ class __$FoodLogCopyWithImpl<$Res>
 
 /// Create a copy of FoodLog
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientId = null,Object? logDate = null,Object? meal = null,Object? label = null,Object? servingLabel = null,Object? grams = null,Object? kcal = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? source = null,Object? foodId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? clientId = null,Object? logDate = null,Object? meal = null,Object? label = null,Object? servingLabel = null,Object? grams = null,Object? kcal = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? source = null,Object? foodId = freezed,Object? photoPath = freezed,}) {
   return _then(_FoodLog(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,clientId: null == clientId ? _self.clientId : clientId // ignore: cast_nullable_to_non_nullable
@@ -313,6 +317,7 @@ as double,carbsG: null == carbsG ? _self.carbsG : carbsG // ignore: cast_nullabl
 as double,fatG: null == fatG ? _self.fatG : fatG // ignore: cast_nullable_to_non_nullable
 as double,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,foodId: freezed == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
+as String?,photoPath: freezed == photoPath ? _self.photoPath : photoPath // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

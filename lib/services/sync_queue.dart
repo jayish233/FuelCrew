@@ -94,10 +94,9 @@ class SyncQueue {
       return; // never upload one user's rows under another session
     }
 
-    final logs =
-        await (_db.select(_db.localFoodLogs)
-              ..where((t) => t.userId.equals(uid) & t.synced.equals(false)))
-            .get();
+    final logs = await (_db.select(
+      _db.localFoodLogs,
+    )..where((t) => t.userId.equals(uid) & t.synced.equals(false))).get();
     if (logs.isNotEmpty) {
       await _uploader.upsertFoodLogs([for (final log in logs) _logRow(log)]);
       // Logs are immutable once written, so marking by id is safe.
@@ -106,10 +105,9 @@ class SyncQueue {
           .write(const LocalFoodLogsCompanion(synced: Value(true)));
     }
 
-    final water =
-        await (_db.select(_db.localWaterLogs)
-              ..where((t) => t.userId.equals(uid) & t.synced.equals(false)))
-            .get();
+    final water = await (_db.select(
+      _db.localWaterLogs,
+    )..where((t) => t.userId.equals(uid) & t.synced.equals(false))).get();
     if (water.isNotEmpty) {
       await _uploader.upsertWater([
         for (final w in water)
@@ -142,6 +140,7 @@ class SyncQueue {
     'carbs_g': log.carbsG,
     'fat_g': log.fatG,
     'source': log.source,
+    'photo_path': log.photoPath,
     'created_at': log.createdAt.toUtc().toIso8601String(),
   };
 }

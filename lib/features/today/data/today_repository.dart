@@ -183,6 +183,7 @@ final class LocalTodayRepository implements TodayRepository {
             carbsG: log.carbsG,
             fatG: log.fatG,
             source: log.source,
+            photoPath: Value(log.photoPath),
             createdAt: DateTime.now(),
           ),
       ], mode: InsertMode.insertOrIgnore); // same client_id twice = one log
@@ -266,6 +267,7 @@ final class LocalTodayRepository implements TodayRepository {
     fatG: row.fatG,
     source: row.source,
     foodId: row.foodId,
+    photoPath: row.photoPath,
   );
 }
 

@@ -22,6 +22,7 @@ class LocalFoodLogs extends Table {
   RealColumn get carbsG => real()();
   RealColumn get fatG => real()();
   TextColumn get source => text()();
+  TextColumn get photoPath => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
 
@@ -46,7 +47,16 @@ class LocalDb extends _$LocalDb {
     : super(executor ?? driftDatabase(name: 'fuelcrew'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(localFoodLogs, localFoodLogs.photoPath);
+      }
+    },
+  );
 }
 
 @Riverpod(keepAlive: true)

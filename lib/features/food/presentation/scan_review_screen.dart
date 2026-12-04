@@ -7,48 +7,37 @@ import 'package:fuelcrew/core/widgets/app_badge.dart';
 import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/food/domain/scan_item.dart';
-import 'package:fuelcrew/features/food/presentation/log_factory.dart';
+import 'package:fuelcrew/features/food/domain/scan_state.dart';
 import 'package:fuelcrew/features/food/presentation/scan_controller.dart';
-import 'package:fuelcrew/features/today/presentation/today_controller.dart';
+import 'package:fuelcrew/features/food/presentation/scan_photo_pane.dart';
+import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/services/nutrition_calculator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// AI photo scan: pick a photo, review Gemini's rows, log on button press.
 class ScanReviewScreen extends ConsumerWidget {
-  const ScanReviewScreen({super.key});
+  const ScanReviewScreen({required this.meal, super.key});
+
+  final MealType meal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(scanControllerProvider);
-    final totals = _totals(items);
+    final state = ref.watch(scanControllerProvider);
     return Scaffold(
       backgroundColor: context.colors.background,
       body: Column(
         children: [
-          const Expanded(child: _CameraPreview()),
-          _ReviewSheet(items: items, totals: totals),
+          Expanded(child: ScanPhotoPane(state: state)),
+          if (state.items != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+              ),
+              child: _ReviewSheet(meal: meal, state: state),
+            ),
         ],
       ),
-    );
-  }
-
-  ScaledAmount _totals(List<ScanItem> items) {
-    var kcal = 0.0;
-    var protein = 0.0;
-    var carbs = 0.0;
-    var fat = 0.0;
-    for (final item in items) {
-      final amount = _amount(item);
-      kcal += amount.kcal;
-      protein += amount.proteinG;
-      carbs += amount.carbsG;
-      fat += amount.fatG;
-    }
-    return ScaledAmount(
-      kcal: kcal,
-      proteinG: protein,
-      carbsG: carbs,
-      fatG: fat,
     );
   }
 }
@@ -63,71 +52,32 @@ ScaledAmount _amount(ScanItem item) {
   );
 }
 
-class _CameraPreview extends StatelessWidget {
-  const _CameraPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.screen),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                _RoundIcon(icon: LucideIcons.x, onPressed: () => context.pop()),
-                const Spacer(),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.s12,
-                      vertical: AppSpace.s8,
-                    ),
-                    child: Text(
-                      'Gemini · 3 found',
-                      style: context.type.small.copyWith(
-                        color: colors.foreground,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Container(
-              width: 180,
-              height: 180,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.border),
-              ),
-              child: Text('[Plate photo]', style: context.type.small),
-            ),
-            const Spacer(),
-          ],
-        ),
-      ),
+ScaledAmount _totals(List<ScanItem> items) {
+  var total = const ScaledAmount(kcal: 0, proteinG: 0, carbsG: 0, fatG: 0);
+  for (final item in items) {
+    final amount = _amount(item);
+    total = ScaledAmount(
+      kcal: total.kcal + amount.kcal,
+      proteinG: total.proteinG + amount.proteinG,
+      carbsG: total.carbsG + amount.carbsG,
+      fatG: total.fatG + amount.fatG,
     );
   }
+  return total;
 }
 
 class _ReviewSheet extends ConsumerWidget {
-  const _ReviewSheet({required this.items, required this.totals});
+  const _ReviewSheet({required this.meal, required this.state});
 
-  final List<ScanItem> items;
-  final ScaledAmount totals;
+  final MealType meal;
+  final ScanState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final items = state.items ?? const <ScanItem>[];
+    final totals = _totals(items);
+    final notifier = ref.read(scanControllerProvider.notifier);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.card,
@@ -155,15 +105,36 @@ class _ReviewSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpace.s12),
-            for (final item in items) _ScanRow(item: item),
+            if (items.isEmpty)
+              Text('No food found in this photo.', style: context.type.small),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [for (final item in items) _ScanRow(item: item)],
+              ),
+            ),
             TextButton(
-              onPressed: () {
-                ref.read(scanControllerProvider.notifier).addMissedItem();
-              },
+              onPressed: notifier.addMissedItem,
               child: Text(
                 '+ Add a missed item',
                 style: context.type.body.copyWith(color: colors.foreground),
               ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Attach photo to this meal',
+                    style: context.type.body,
+                  ),
+                ),
+                Switch(
+                  value: state.attachPhoto,
+                  activeThumbColor: colors.accent,
+                  onChanged: (value) => notifier.setAttachPhoto(attach: value),
+                ),
+              ],
             ),
             Row(
               children: [
@@ -181,9 +152,9 @@ class _ReviewSheet extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpace.s12),
             AppButton(
-              label: 'Log all to Dinner',
+              label: 'Log all to ${meal.label}',
               variant: AppButtonVariant.accent,
-              onPressed: () => _logAll(context, ref),
+              onPressed: state.saving ? null : () => _logAll(context, ref),
             ),
           ],
         ),
@@ -192,28 +163,14 @@ class _ReviewSheet extends ConsumerWidget {
   }
 
   Future<void> _logAll(BuildContext context, WidgetRef ref) async {
-    final today = ref.read(todayControllerProvider);
-    final items = ref.read(scanControllerProvider);
-    final logs = [
-      for (final item in items)
-        if (item.grams > 0) logFromScan(item: item, date: today.date),
-    ];
-    if (logs.isEmpty) {
-      showAppToast(context, 'Nothing to log');
+    final result = await ref.read(scanControllerProvider.notifier).logAll(meal);
+    if (!context.mounted || result.message.isEmpty) {
       return;
     }
-    final error = await ref
-        .read(todayControllerProvider.notifier)
-        .addLogs(logs);
-    if (!context.mounted) {
-      return;
+    showAppToast(context, result.message);
+    if (result.logged) {
+      context.go('/today');
     }
-    if (error != null) {
-      showAppToast(context, error);
-      return;
-    }
-    showAppToast(context, 'Logged to Dinner');
-    context.go('/today');
   }
 }
 
@@ -312,31 +269,6 @@ class _Mini extends StatelessWidget {
     return InkWell(
       onTap: onPressed,
       child: Icon(icon, size: 16, color: context.colors.foreground),
-    );
-  }
-}
-
-class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({required this.icon, required this.onPressed});
-
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onPressed,
-      customBorder: const CircleBorder(),
-      child: Ink(
-        width: AppSize.touch,
-        height: AppSize.touch,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: context.colors.card,
-          border: Border.all(color: context.colors.border),
-        ),
-        child: Icon(icon, size: AppSize.icon),
-      ),
     );
   }
 }

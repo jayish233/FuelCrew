@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,12 @@ final class _ManualFoods implements FoodRepository {
       pending[query]!.complete(result);
 
   @override
-  List<ScanItem> sampleScan() => const [];
+  Future<Result<List<ScanItem>>> scanPhoto(Uint8List image, String mime) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Result<String>> uploadMealPhoto(Uint8List image, String mime) =>
+      throw UnimplementedError();
 }
 
 FoodItem _food(String name, {String? barcode}) => FoodItem(

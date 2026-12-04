@@ -35,7 +35,12 @@ FoodLog logFromFood({
   );
 }
 
-FoodLog logFromScan({required ScanItem item, required DateTime date}) {
+FoodLog logFromScan({
+  required ScanItem item,
+  required MealType meal,
+  required DateTime date,
+  String? photoPath,
+}) {
   final amount = amountForGrams(
     grams: item.grams,
     kcalPer100g: item.kcalPer100g,
@@ -47,7 +52,7 @@ FoodLog logFromScan({required ScanItem item, required DateTime date}) {
     id: newId(),
     clientId: newId(),
     logDate: date,
-    meal: MealType.dinner,
+    meal: meal,
     label: item.name,
     servingLabel: '${item.grams.round()} g',
     grams: item.grams,
@@ -56,6 +61,8 @@ FoodLog logFromScan({required ScanItem item, required DateTime date}) {
     carbsG: amount.carbsG,
     fatG: amount.fatG,
     source: 'ai_scan',
+    foodId: item.foodId,
+    photoPath: photoPath,
   );
 }
 
