@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fuelcrew/app/theme/tokens.dart';
+import 'package:fuelcrew/core/result.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_input.dart';
@@ -29,9 +30,7 @@ class AddFoodSheet extends ConsumerStatefulWidget {
 }
 
 class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
-  late final TextEditingController _query = TextEditingController(
-    text: 'paneer',
-  );
+  final _query = TextEditingController();
 
   @override
   void dispose() {
@@ -43,6 +42,14 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   Widget build(BuildContext context) {
     final state = ref.watch(addFoodControllerProvider(widget.meal));
     final notifier = ref.read(addFoodControllerProvider(widget.meal).notifier);
+    ref.listen(
+      addFoodControllerProvider(widget.meal).select((s) => s.error),
+      (_, error) {
+        if (error != null) {
+          showAppToast(context, error);
+        }
+      },
+    );
     FoodItem? selected;
     for (final food in state.foods) {
       if (food.id == state.selectedId) {
@@ -63,7 +70,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
           _SearchRow(
             controller: _query,
             onChanged: notifier.setQuery,
-            onScan: _openScan,
+            onScan: _scanBarcode,
             onQuickAdd: _quickAdd,
           ),
           const SizedBox(height: AppSpace.s12),
@@ -103,10 +110,17 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     );
   }
 
-  void _openScan() {
-    final router = GoRouter.of(context);
-    Navigator.of(context).pop();
-    unawaited(router.push('/scan'));
+  Future<void> _scanBarcode() async {
+    final code = await context.push<String>('/barcode');
+    if (code == null || !mounted) {
+      return;
+    }
+    final error = await ref
+        .read(addFoodControllerProvider(widget.meal).notifier)
+        .lookupBarcode(code);
+    if (error != null && mounted) {
+      showAppToast(context, error);
+    }
   }
 
   Future<void> _quickAdd() async {
@@ -120,22 +134,47 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     if (log == null || !mounted) {
       return;
     }
-    ref.read(todayControllerProvider.notifier).addLog(log);
-    Navigator.of(context).pop();
-    showAppToast(context, '${log.label} added to ${widget.meal.label}');
+    await _save(log);
   }
 
-  void _add(FoodItem food, String servingLabel) {
-    final today = ref.read(todayControllerProvider);
+  Future<void> _add(FoodItem food, String servingLabel) async {
+    final controller = addFoodControllerProvider(widget.meal);
+    final scanned = ref.read(controller).scannedFoodId == food.id;
+    // Open Food Facts results become `foods` rows first, for a real food_id.
+    final stored = await ref.read(controller.notifier).ensureStored(food);
+    if (!mounted) {
+      return;
+    }
+    final FoodItem saved;
+    switch (stored) {
+      case Failure(:final message):
+        showAppToast(context, message);
+        return;
+      case Success(:final value):
+        saved = value;
+    }
     final log = logFromFood(
-      food: food,
+      food: saved,
       serving: servingFor(food, servingLabel),
       meal: widget.meal,
-      date: today.date,
+      date: ref.read(todayControllerProvider).date,
+      source: scanned ? 'barcode' : 'search',
     );
-    ref.read(todayControllerProvider.notifier).addLog(log);
+    await _save(log);
+  }
+
+  /// Closes the sheet only once the log is stored on the phone.
+  Future<void> _save(FoodLog log) async {
+    final error = await ref.read(todayControllerProvider.notifier).addLog(log);
+    if (!mounted) {
+      return;
+    }
+    if (error != null) {
+      showAppToast(context, error);
+      return;
+    }
     Navigator.of(context).pop();
-    showAppToast(context, '${food.name} added to ${widget.meal.label}');
+    showAppToast(context, '${log.label} added to ${widget.meal.label}');
   }
 }
 
@@ -188,7 +227,7 @@ class _SearchRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpace.s8),
-        _IconAction(icon: LucideIcons.scan, onPressed: onScan),
+        _IconAction(icon: LucideIcons.scanBarcode, onPressed: onScan),
         const SizedBox(width: AppSpace.s8),
         _IconAction(icon: LucideIcons.zap, onPressed: onQuickAdd),
       ],

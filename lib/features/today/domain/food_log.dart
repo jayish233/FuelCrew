@@ -29,6 +29,9 @@ abstract class FoodLog with _$FoodLog {
     required double carbsG,
     required double fatG,
     @Default('manual') String source,
+
+    /// The `foods` row this was logged from; null for quick add and AI scan.
+    String? foodId,
   }) = _FoodLog;
 
   factory FoodLog.fromJson(Map<String, Object?> json) =>

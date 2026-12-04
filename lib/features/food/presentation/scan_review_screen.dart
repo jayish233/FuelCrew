@@ -191,7 +191,7 @@ class _ReviewSheet extends ConsumerWidget {
     );
   }
 
-  void _logAll(BuildContext context, WidgetRef ref) {
+  Future<void> _logAll(BuildContext context, WidgetRef ref) async {
     final today = ref.read(todayControllerProvider);
     final items = ref.read(scanControllerProvider);
     final logs = [
@@ -202,7 +202,16 @@ class _ReviewSheet extends ConsumerWidget {
       showAppToast(context, 'Nothing to log');
       return;
     }
-    ref.read(todayControllerProvider.notifier).addLogs(logs);
+    final error = await ref
+        .read(todayControllerProvider.notifier)
+        .addLogs(logs);
+    if (!context.mounted) {
+      return;
+    }
+    if (error != null) {
+      showAppToast(context, error);
+      return;
+    }
     showAppToast(context, 'Logged to Dinner');
     context.go('/today');
   }

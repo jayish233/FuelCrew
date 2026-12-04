@@ -7,6 +7,8 @@ import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_tabs.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
+import 'package:fuelcrew/features/profile/domain/user_profile.dart';
+import 'package:fuelcrew/features/profile/presentation/profile_builder.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_controller.dart';
 import 'package:fuelcrew/features/profile/presentation/theme_controller.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +18,10 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(profileControllerProvider);
+    return ProfileBuilder(builder: (profile) => _body(context, ref, profile));
+  }
+
+  Widget _body(BuildContext context, WidgetRef ref, UserProfile profile) {
     final mode = ref.watch(themeModeControllerProvider);
     final fullShare = profile.shareMode == 'full';
     return ListView(
@@ -106,11 +111,12 @@ class ProfileScreen extends ConsumerWidget {
               Switch(
                 value: fullShare,
                 activeThumbColor: context.colors.accent,
-                onChanged: (value) {
+                onChanged: (value) => _toast(
+                  context,
                   ref
                       .read(profileControllerProvider.notifier)
-                      .setShareMode(value ? 'full' : 'summary');
-                },
+                      .setShareMode(value ? 'full' : 'summary'),
+                ),
               ),
             ],
           ),
@@ -148,12 +154,41 @@ class ProfileScreen extends ConsumerWidget {
         AppButton(
           label: 'Delete account',
           variant: AppButtonVariant.outline,
-          onPressed: () => _toast(
-            context,
-            ref.read(profileControllerProvider.notifier).deleteAccount(),
-          ),
+          onPressed: () => _confirmDelete(context, ref),
         ),
       ],
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete account?', style: context.type.h2),
+        content: Text(
+          'This permanently removes your profile and logs.',
+          style: context.type.body,
+        ),
+        actions: [
+          AppButton(
+            label: 'Cancel',
+            variant: AppButtonVariant.ghost,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          AppButton(
+            label: 'Delete',
+            variant: AppButtonVariant.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    await _toast(
+      context,
+      ref.read(profileControllerProvider.notifier).deleteAccount(),
     );
   }
 

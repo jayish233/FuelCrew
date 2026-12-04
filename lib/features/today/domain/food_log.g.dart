@@ -19,6 +19,7 @@ _FoodLog _$FoodLogFromJson(Map<String, dynamic> json) => _FoodLog(
   carbsG: (json['carbsG'] as num).toDouble(),
   fatG: (json['fatG'] as num).toDouble(),
   source: json['source'] as String? ?? 'manual',
+  foodId: json['foodId'] as String?,
 );
 
 Map<String, dynamic> _$FoodLogToJson(_FoodLog instance) => <String, dynamic>{
@@ -34,6 +35,7 @@ Map<String, dynamic> _$FoodLogToJson(_FoodLog instance) => <String, dynamic>{
   'carbsG': instance.carbsG,
   'fatG': instance.fatG,
   'source': instance.source,
+  'foodId': instance.foodId,
 };
 
 const _$MealTypeEnumMap = {

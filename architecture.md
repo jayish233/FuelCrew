@@ -30,7 +30,7 @@
 | Backend SDK | `supabase_flutter` | Auth, DB, storage, realtime |
 | Local DB | `drift` (SQLite) | Offline log + food cache |
 | Models | `freezed` + `json_serializable` | Immutable models |
-| HTTP | `dio` | Open Food Facts |
+| HTTP | `http` | Open Food Facts (already a transitive dependency of Supabase) |
 | Barcode | `mobile_scanner` | Fast, free |
 | Camera / image | `image_picker` + `flutter_image_compress` | Capture plate photo, shrink to ~1024 px JPEG before upload |
 | Charts | `fl_chart` | Ring & line/bar charts |
@@ -91,7 +91,7 @@ foods (
 food_logs (
   id uuid pk, user_id uuid, food_id uuid null,
   log_date date, meal text check (meal in ('breakfast','lunch','snacks','dinner')),
-  label text, grams numeric,
+  label text, serving_label text, grams numeric,
   kcal numeric, protein_g numeric, carbs_g numeric, fat_g numeric,   -- snapshot at log time
   source text default 'manual' check (source in ('manual','search','barcode','ai_scan','quick_add')),
   photo_path text null,              -- optional, Storage bucket 'meal-photos'
@@ -101,14 +101,20 @@ food_logs (
 scan_usage (user_id uuid, day date, count int, pk(user_id, day))   -- AI rate limit
 
 favorites (user_id uuid, food_id uuid, pk(user_id, food_id))
-weight_logs (id uuid pk, user_id uuid, log_date date, weight_kg numeric, unique(user_id, log_date))
+weight_logs (id uuid pk, user_id uuid default auth.uid() references auth.users on delete cascade, log_date date, weight_kg numeric check (0 < weight_kg < 500), unique(user_id, log_date))
 water_logs (user_id uuid, log_date date, glasses int, pk(user_id, log_date))
 daily_summaries (user_id uuid, log_date date, kcal numeric, protein_g numeric, meals_logged int,
                  hit_kcal bool, hit_protein bool, pk(user_id, log_date))   -- maintained by trigger
 nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
 ```
 
-**Indexes:** `food_logs(user_id, log_date)`, GIN on `foods.search`, `crew_members(user_id)`.
+**Indexes:** `food_logs(user_id, log_date)`, `food_logs(food_id)`, GIN on `foods.search`, `crew_members(user_id)`.
+
+**RPC:** `recent_foods(max_rows)` (security invoker) returns the caller's most recently logged foods for the Recents tab.
+
+**Offline:** Drift mirrors `food_logs` and `water_logs` (`synced` flag); `services/sync_queue.dart` upserts pending rows on `client_id` / `(user_id, log_date)`.
+
+**Account deletion:** `delete_my_account()` (security definer, `authenticated` only) deletes the caller's `auth.users` row; every user-owned table must `references auth.users on delete cascade` so rows go with it.
 
 **Macros are snapshotted** into `food_logs` so editing a food never rewrites history.
 
@@ -117,7 +123,7 @@ nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
 - `food_logs`, `weight_logs`, `water_logs`: write own; read own + crewmates' when their `share_mode = 'full'` (the default).
 - Storage `meal-photos`: path `uid/…`; write own folder; read own + crewmates (same rule).
 - `daily_summaries`: read own + crewmates (powers leaderboard without exposing meals).
-- `foods`: read all with `crew_id is null` or own crew; insert by authenticated; update own custom foods.
+- `foods`: read global rows (`seed`/`off`, `crew_id is null`), own custom foods, and own crew's (Step 9); insert by authenticated as self (`custom`/`off` only); update own custom foods.
 - `crews`/`crew_members`: join only via `join_crew(code)` RPC (security definer).
 - Secrets (`GEMINI_API_KEY`, FCM credentials) set with `supabase secrets set` — only in Edge Function env, never in the app or git.
 

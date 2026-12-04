@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AddFoodState {
 
- MealType get meal; String get query; FoodTab get tab; List<FoodItem> get foods; String? get selectedId; String get servingLabel;
+ MealType get meal; String get query; FoodTab get tab; List<FoodItem> get foods; String? get selectedId; String get servingLabel;/// Last search failure, shown as a toast by the sheet.
+ String? get error;/// The food found by the barcode scanner, so its log gets `barcode`.
+ String? get scannedFoodId;
 /// Create a copy of AddFoodState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +29,20 @@ $AddFoodStateCopyWith<AddFoodState> get copyWith => _$AddFoodStateCopyWithImpl<A
 @override
 bool operator ==(Object other) {
   final _this = this as AddFoodState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddFoodState&&(identical(other.meal, _this.meal) || other.meal == _this.meal)&&(identical(other.query, _this.query) || other.query == _this.query)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&const DeepCollectionEquality().equals(other.foods, _this.foods)&&(identical(other.selectedId, _this.selectedId) || other.selectedId == _this.selectedId)&&(identical(other.servingLabel, _this.servingLabel) || other.servingLabel == _this.servingLabel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AddFoodState&&(identical(other.meal, _this.meal) || other.meal == _this.meal)&&(identical(other.query, _this.query) || other.query == _this.query)&&(identical(other.tab, _this.tab) || other.tab == _this.tab)&&const DeepCollectionEquality().equals(other.foods, _this.foods)&&(identical(other.selectedId, _this.selectedId) || other.selectedId == _this.selectedId)&&(identical(other.servingLabel, _this.servingLabel) || other.servingLabel == _this.servingLabel)&&(identical(other.error, _this.error) || other.error == _this.error)&&(identical(other.scannedFoodId, _this.scannedFoodId) || other.scannedFoodId == _this.scannedFoodId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AddFoodState;
-  return Object.hash(runtimeType,_this.meal,_this.query,_this.tab,const DeepCollectionEquality().hash(_this.foods),_this.selectedId,_this.servingLabel);
+  return Object.hash(runtimeType,_this.meal,_this.query,_this.tab,const DeepCollectionEquality().hash(_this.foods),_this.selectedId,_this.servingLabel,_this.error,_this.scannedFoodId);
 }
 
 @override
 String toString() {
   final _this = this as AddFoodState;
-  return 'AddFoodState(meal: ${_this.meal}, query: ${_this.query}, tab: ${_this.tab}, foods: ${_this.foods}, selectedId: ${_this.selectedId}, servingLabel: ${_this.servingLabel})';
+  return 'AddFoodState(meal: ${_this.meal}, query: ${_this.query}, tab: ${_this.tab}, foods: ${_this.foods}, selectedId: ${_this.selectedId}, servingLabel: ${_this.servingLabel}, error: ${_this.error}, scannedFoodId: ${_this.scannedFoodId})';
 }
 
 
@@ -51,7 +53,7 @@ abstract mixin class $AddFoodStateCopyWith<$Res>  {
   factory $AddFoodStateCopyWith(AddFoodState value, $Res Function(AddFoodState) _then) = _$AddFoodStateCopyWithImpl;
 @useResult
 $Res call({
- MealType meal, String query, FoodTab tab, List<FoodItem> foods, String? selectedId, String servingLabel
+ MealType meal, String query, FoodTab tab, List<FoodItem> foods, String? selectedId, String servingLabel, String? error, String? scannedFoodId
 });
 
 
@@ -68,7 +70,7 @@ class _$AddFoodStateCopyWithImpl<$Res>
 
 /// Create a copy of AddFoodState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? meal = null,Object? query = null,Object? tab = null,Object? foods = null,Object? selectedId = freezed,Object? servingLabel = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? meal = null,Object? query = null,Object? tab = null,Object? foods = null,Object? selectedId = freezed,Object? servingLabel = null,Object? error = freezed,Object? scannedFoodId = freezed,}) {
   return _then(AddFoodState(
 meal: null == meal ? _self.meal : meal // ignore: cast_nullable_to_non_nullable
 as MealType,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
@@ -76,7 +78,9 @@ as String,tab: null == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nul
 as FoodTab,foods: null == foods ? _self.foods : foods // ignore: cast_nullable_to_non_nullable
 as List<FoodItem>,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
 as String?,servingLabel: null == servingLabel ? _self.servingLabel : servingLabel // ignore: cast_nullable_to_non_nullable
-as String,
+as String,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,scannedFoodId: freezed == scannedFoodId ? _self.scannedFoodId : scannedFoodId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -161,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel,  String? error,  String? scannedFoodId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AddFoodState() when $default != null:
-return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel);case _:
+return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel,_that.error,_that.scannedFoodId);case _:
   return orElse();
 
 }
@@ -182,10 +186,10 @@ return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel,  String? error,  String? scannedFoodId)  $default,) {final _that = this;
 switch (_that) {
 case _AddFoodState():
-return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel);case _:
+return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel,_that.error,_that.scannedFoodId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +206,10 @@ return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MealType meal,  String query,  FoodTab tab,  List<FoodItem> foods,  String? selectedId,  String servingLabel,  String? error,  String? scannedFoodId)?  $default,) {final _that = this;
 switch (_that) {
 case _AddFoodState() when $default != null:
-return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel);case _:
+return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_that.servingLabel,_that.error,_that.scannedFoodId);case _:
   return null;
 
 }
@@ -217,7 +221,7 @@ return $default(_that.meal,_that.query,_that.tab,_that.foods,_that.selectedId,_t
 
 
 class _AddFoodState implements AddFoodState {
-  const _AddFoodState({required this.meal, required this.query, required this.tab, required  List<FoodItem> foods, required this.selectedId, required this.servingLabel}): _foods = foods;
+  const _AddFoodState({required this.meal, required this.query, required this.tab, required  List<FoodItem> foods, required this.selectedId, required this.servingLabel, this.error, this.scannedFoodId}): _foods = foods;
   
 
 @override final  MealType meal;
@@ -232,6 +236,10 @@ class _AddFoodState implements AddFoodState {
 
 @override final  String? selectedId;
 @override final  String servingLabel;
+/// Last search failure, shown as a toast by the sheet.
+@override final  String? error;
+/// The food found by the barcode scanner, so its log gets `barcode`.
+@override final  String? scannedFoodId;
 
 /// Create a copy of AddFoodState
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +251,18 @@ _$AddFoodStateCopyWith<_AddFoodState> get copyWith => __$AddFoodStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddFoodState&&(identical(other.meal, meal) || other.meal == meal)&&(identical(other.query, query) || other.query == query)&&(identical(other.tab, tab) || other.tab == tab)&&const DeepCollectionEquality().equals(other.foods, _foods)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.servingLabel, servingLabel) || other.servingLabel == servingLabel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AddFoodState&&(identical(other.meal, meal) || other.meal == meal)&&(identical(other.query, query) || other.query == query)&&(identical(other.tab, tab) || other.tab == tab)&&const DeepCollectionEquality().equals(other.foods, _foods)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.servingLabel, servingLabel) || other.servingLabel == servingLabel)&&(identical(other.error, error) || other.error == error)&&(identical(other.scannedFoodId, scannedFoodId) || other.scannedFoodId == scannedFoodId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,meal,query,tab,const DeepCollectionEquality().hash(_foods),selectedId,servingLabel);
+    return Object.hash(runtimeType,meal,query,tab,const DeepCollectionEquality().hash(_foods),selectedId,servingLabel,error,scannedFoodId);
 }
 
 @override
 String toString() {
-    return 'AddFoodState(meal: $meal, query: $query, tab: $tab, foods: $foods, selectedId: $selectedId, servingLabel: $servingLabel)';
+    return 'AddFoodState(meal: $meal, query: $query, tab: $tab, foods: $foods, selectedId: $selectedId, servingLabel: $servingLabel, error: $error, scannedFoodId: $scannedFoodId)';
 }
 
 
@@ -265,7 +273,7 @@ abstract mixin class _$AddFoodStateCopyWith<$Res> implements $AddFoodStateCopyWi
   factory _$AddFoodStateCopyWith(_AddFoodState value, $Res Function(_AddFoodState) _then) = __$AddFoodStateCopyWithImpl;
 @override @useResult
 $Res call({
- MealType meal, String query, FoodTab tab, List<FoodItem> foods, String? selectedId, String servingLabel
+ MealType meal, String query, FoodTab tab, List<FoodItem> foods, String? selectedId, String servingLabel, String? error, String? scannedFoodId
 });
 
 
@@ -282,7 +290,7 @@ class __$AddFoodStateCopyWithImpl<$Res>
 
 /// Create a copy of AddFoodState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? meal = null,Object? query = null,Object? tab = null,Object? foods = null,Object? selectedId = freezed,Object? servingLabel = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? meal = null,Object? query = null,Object? tab = null,Object? foods = null,Object? selectedId = freezed,Object? servingLabel = null,Object? error = freezed,Object? scannedFoodId = freezed,}) {
   return _then(_AddFoodState(
 meal: null == meal ? _self.meal : meal // ignore: cast_nullable_to_non_nullable
 as MealType,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
@@ -290,7 +298,9 @@ as String,tab: null == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nul
 as FoodTab,foods: null == foods ? _self._foods : foods // ignore: cast_nullable_to_non_nullable
 as List<FoodItem>,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
 as String?,servingLabel: null == servingLabel ? _self.servingLabel : servingLabel // ignore: cast_nullable_to_non_nullable
-as String,
+as String,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as String?,scannedFoodId: freezed == scannedFoodId ? _self.scannedFoodId : scannedFoodId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

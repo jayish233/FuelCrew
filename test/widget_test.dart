@@ -22,7 +22,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle(); // profile loads asynchronously
 
     expect(find.text('780'), findsOneWidget);
     expect(find.textContaining('Masala oats'), findsOneWidget);

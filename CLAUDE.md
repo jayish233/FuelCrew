@@ -76,10 +76,10 @@ Screens, all on the design tokens in `lib/app/theme/`:
 
 | Route | Screen |
 |---|---|
-| `/today` | Today: ring, macros, water, meals. FAB and meal actions open the add-food sheet. |
+| `/today` | Today: ring, macros, water, meals. FAB and meal actions open the add-food sheet. With `.env.json`: the real day from Drift, synced to Supabase. |
 | `/progress` | Week / Month / All charts from fixture series. |
 | `/crew` | Gym Bros, invite `K7Q2XP`, consistency ranks, nudge toast. |
-| `/profile` | Targets, theme, privacy toggle, replay onboarding. Sign-out and delete only toast. |
+| `/profile` | Targets, theme, privacy toggle, replay onboarding, sign-out, delete account (Supabase when `.env.json` is set; fixtures otherwise). |
 | `/onboarding` | Five steps. Targets come from `services/nutrition_calculator.dart` and update the profile. |
 | `/sign-in` | Google + magic link layout. Both call `AuthRepository` and toast the failure. |
 | `/scan` | Editable AI review. "Log all to Dinner" writes `source: ai_scan` logs. Never auto-logs. |
@@ -136,17 +136,21 @@ Do not persist profile edits to Postgres yet.
 
 ### Step 4 — Profile read and write
 
-- [ ] Replace `FixtureProfileRepository` behind `profileRepositoryProvider`.
-- [ ] Onboarding "Start logging" upserts the profile targets. The privacy toggle writes `share_mode`.
-- [ ] Delete account calls a SQL function that removes the user's rows and the auth user. Sign-out uses the Supabase session.
+- [x] Replace `FixtureProfileRepository` behind `profileRepositoryProvider`.
+- [x] Onboarding "Start logging" upserts the profile targets. The privacy toggle writes `share_mode`.
+- [x] Delete account calls a SQL function that removes the user's rows and the auth user. Sign-out uses the Supabase session.
+
+Landed (4 Dec 2026): `SupabaseProfileRepository` + async `ProfileController` (reloads only on sign-in/sign-out; `ProfileBuilder` shows spinner/retry). Migration `20261204081959` adds a minimal `weight_logs` (onboarding writes today's weight; Profile shows the latest) and `delete_my_account()` (rows cascade from `auth.users`; anon cannot call it). Delete asks for confirmation. Privacy toggle reverts with a toast on failure. Verified via `db reset` + API calls as real users, including RLS isolation.
 
 Done when: finishing onboarding survives an app restart, and Profile shows the saved targets.
 
 ### Step 5 — Foods table and search
 
-- [ ] Migration: `foods` (including the generated `search` column) and RLS from `architecture.md` §5. Seed `supabase/seed/indian_foods.sql` with a first batch of Indian staples, including the fixture foods the Today screen already names.
-- [ ] `foodRepositoryProvider` searches Supabase full-text. Recents and favorites can stay local until Step 6.
-- [ ] The add-food sheet stays as it is. It already calls `FoodRepository.search`.
+- [x] Migration: `foods` (including the generated `search` column) and RLS from `architecture.md` §5. Seed `supabase/seed/indian_foods.sql` with a first batch of Indian staples, including the fixture foods the Today screen already names.
+- [x] `foodRepositoryProvider` searches Supabase full-text. Recents and favorites can stay local until Step 6.
+- [x] The add-food sheet stays as it is. It already calls `FoodRepository.search`.
+
+Landed (4 Dec 2026): `20261204090121_foods.sql` (GIN on `search`; seed/off rows global, custom rows creator-only until Step 9) and 46 seeded staples (approximate values, kcal ≈ 4P+4C+9F). `SupabaseFoodRepository.search` uses prefix FTS via `prefixTsQuery()` (letters/digits only), A–Z, limit 50; Recents/Favorites tabs and the scan sample still come from fixtures. Search is async: the sheet starts empty, only the newest response applies, failures toast. Verified via API as real users.
 
 Done when: clearing the search box lists seeded foods, and typing "paneer" filters them.
 
@@ -154,18 +158,22 @@ Do not call Open Food Facts or the barcode scanner yet.
 
 ### Step 6 — Logging, water, and offline sync
 
-- [ ] Migration: `food_logs`, `water_logs`, `favorites`. Snapshot kcal and macros on the log row. Unique `client_id`.
-- [ ] Add Drift for those tables and a sync queue in `lib/services/sync_queue.dart`. Writes go to Drift first with a `client_id`, then upsert to Supabase.
-- [ ] Replace `FixtureTodayRepository` behind `todayRepositoryProvider`. Water glasses write `water_logs`.
-- [ ] Today still computes the ring from the logs it is given. Do not move nutrition math out of `nutrition_calculator.dart`.
+- [x] Migration: `food_logs`, `water_logs`, `favorites`. Snapshot kcal and macros on the log row. Unique `client_id`.
+- [x] Add Drift for those tables and a sync queue in `lib/services/sync_queue.dart`. Writes go to Drift first with a `client_id`, then upsert to Supabase.
+- [x] Replace `FixtureTodayRepository` behind `todayRepositoryProvider`. Water glasses write `water_logs`.
+- [x] Today still computes the ring from the logs it is given. Do not move nutrition math out of `nutrition_calculator.dart`.
+
+Landed (4 Dec 2026): migration `20261204090911` (+ `serving_label`, `recent_foods()` RPC; all three tables cascade from `auth.users`). Drift (`lib/services/local_db.dart`) mirrors `food_logs` and `water_logs` with a `synced` flag; `SyncQueue` upserts pending rows for the signed-in user after each write, on app resume, on sign-in, and on a 30 s→5 min retry timer. `LocalTodayRepository` streams the day from Drift (real date, streak from logged days). Recents/Favorites tabs read Supabase. Favorites have no UI toggle yet (Jayish to decide). Not pulled from the server: logs from other devices. Favorites are online-only (not in Drift). Verified with Drift-backed tests (offline→online, no duplicates, water race, per-user) and API calls as real users.
 
 Done when: adding paneer bhurji updates Today immediately, the row is still there after restart, and airplane mode queues the upsert until the network returns.
 
 ### Step 7 — Open Food Facts and barcode
 
-- [ ] Search falls through to Open Food Facts when Supabase returns fewer than 5 hits. A tapped result is inserted into `foods` with `source = 'off'`.
-- [ ] The scan icon on the add-food sheet opens `mobile_scanner`, looks up `foods` by barcode, then Open Food Facts, then caches the product.
-- [ ] The AI review route stays on fixtures until Step 8. Point the barcode action at the scanner, and leave the lightning bolt as quick-add.
+- [x] Search falls through to Open Food Facts when Supabase returns fewer than 5 hits. A tapped result is inserted into `foods` with `source = 'off'`.
+- [x] The scan icon on the add-food sheet opens `mobile_scanner`, looks up `foods` by barcode, then Open Food Facts, then caches the product.
+- [x] The AI review route stays on fixtures until Step 8. Point the barcode action at the scanner, and leave the lightning bolt as quick-add.
+
+Landed (4 Dec 2026): `food/data/open_food_facts.dart` (search via `search.openfoodfacts.org`, product via `/api/v2/product/{code}`, generic User-Agent, `http` package rather than `dio`; kcal falls back to kJ and to "prepared" values). Fallback runs only for queries of 3+ chars with < 5 own hits, 400 ms after typing stops, cached per session; OFF failures toast only when nothing matched. `/barcode` route (`BarcodeScannerScreen`, EAN/UPC, plus typed entry for no-camera/simulator). Barcode-found logs use `source = 'barcode'`. Verified end-to-end against local Supabase + live OFF (first scan from OFF, second hits the local row with no OFF call). **The AI review screen has no entry point until Step 8** (the sheet's scan icon is now the barcode scanner); Step 8 must add one.
 
 Done when: a known barcode resolves to a food and the next scan of that code hits the local `foods` row.
 
@@ -173,6 +181,7 @@ Done when: a known barcode resolves to a food and the next scan of that code hit
 
 - [ ] Edge Function `supabase/functions/scan-food`: verify the JWT, enforce 30 scans/user/day in `scan_usage`, call Gemini with `GEMINI_MODEL`, return the JSON list from `architecture.md` §6.
 - [ ] The app compresses the photo, posts it to that function, and fills the existing review sheet. Logging still happens only from "Log all to Dinner", with `source = 'ai_scan'`.
+- [ ] Give the AI scan an entry point again (the add-food sheet's scan icon became the barcode scanner in Step 7), e.g. a camera icon next to it.
 - [ ] Store the photo only if the user attaches it. Path `uid/…` in the `meal-photos` bucket, with the RLS from `architecture.md` §5.
 
 Done when: a plate photo produces editable rows, a denied over-limit scan shows an error toast, and nothing is logged before the button press.
@@ -181,6 +190,7 @@ Done when: a plate photo produces editable rows, a denied over-limit scan shows 
 
 - [ ] Migration: `crews`, `crew_members`, and `join_crew(code)` as a security-definer RPC. RLS so a member reads crewmates.
 - [ ] Extend food-log and meal-photo policies: crewmates can read when `share_mode = 'full'`. `summary` exposes no meal rows.
+- [ ] Add the `foods.crew_id` FK to `crews` and extend the `foods` read policy so crewmates see each other's custom foods.
 - [ ] Replace `FixtureCrewRepository` behind `crewRepositoryProvider` for the crew name, code, and member list. Copying the code can stay on-device.
 - [ ] Nudge and the activity feed stay as toasts and fixtures until Step 10 and Step 11.
 
@@ -203,7 +213,7 @@ Done when: the second nudge to the same person on the same day returns a `Failur
 
 ### Step 12 — Progress
 
-- [ ] Migration: `weight_logs`.
+- [ ] `weight_logs` already exists (Step 4, own-row RLS). Add the crewmate read policy if Step 9 has not, and any indexes the charts need.
 - [ ] Replace `FixtureProgressRepository` behind `progressRepositoryProvider` with weight, weekly calories, protein, and adherence (±10% of the calorie goal) from `daily_summaries`.
 - [ ] Week, Month, and All keep using the existing `ProgressRange` control.
 

@@ -41,7 +41,7 @@ final class TodayControllerProvider
   }
 }
 
-String _$todayControllerHash() => r'3ceb9bab6a8f202195929d6c16dfe2b0600a8970';
+String _$todayControllerHash() => r'003496cad96bd798602f0c6be0e6b2fdd0d9c311';
 
 abstract class _$TodayController extends $Notifier<TodayData> {
   TodayData build();

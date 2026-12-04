@@ -55,3 +55,6 @@ supabase/.env
 # Supabase CLI runtime files (contain local secrets)
 supabase/.temp/
 supabase/.branches/
+
+# Edge Function secrets for local dev (hosted: supabase secrets set)
+supabase/functions/.env

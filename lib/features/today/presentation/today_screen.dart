@@ -6,7 +6,8 @@ import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/food/presentation/show_add_food_sheet.dart';
-import 'package:fuelcrew/features/profile/presentation/profile_controller.dart';
+import 'package:fuelcrew/features/profile/domain/user_profile.dart';
+import 'package:fuelcrew/features/profile/presentation/profile_builder.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
 import 'package:fuelcrew/features/today/presentation/meal_section.dart';
@@ -19,8 +20,11 @@ class TodayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return ProfileBuilder(builder: (profile) => _body(context, ref, profile));
+  }
+
+  Widget _body(BuildContext context, WidgetRef ref, UserProfile profile) {
     final today = ref.watch(todayControllerProvider);
-    final profile = ref.watch(profileControllerProvider);
     final snacks = today.logsFor(MealType.snacks);
     final dinner = today.logsFor(MealType.dinner);
     return ListView(
@@ -136,12 +140,17 @@ class _WaterRow extends ConsumerWidget {
             ),
           ),
           _PlusButton(
-            onPressed: () {
+            onPressed: () async {
               if (today.waterGlasses >= today.waterGoal) {
                 showAppToast(context, 'Water goal hit');
                 return;
               }
-              ref.read(todayControllerProvider.notifier).addGlass();
+              final error = await ref
+                  .read(todayControllerProvider.notifier)
+                  .addGlass();
+              if (error != null && context.mounted) {
+                showAppToast(context, error);
+              }
             },
           ),
         ],

@@ -8,12 +8,9 @@ part of 'profile_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with the profiles table.
 
 @ProviderFor(profileRepository)
 final profileRepositoryProvider = ProfileRepositoryProvider._();
-
-/// Fixture seam. Claude Code replaces this body with the profiles table.
 
 final class ProfileRepositoryProvider
     extends
@@ -23,7 +20,6 @@ final class ProfileRepositoryProvider
           ProfileRepository
         >
     with $Provider<ProfileRepository> {
-  /// Fixture seam. Claude Code replaces this body with the profiles table.
   ProfileRepositoryProvider._()
     : super(
         from: null,
@@ -58,4 +54,4 @@ final class ProfileRepositoryProvider
   }
 }
 
-String _$profileRepositoryHash() => r'f61b94c5325bdc9db2d53548a2029b7bc36406c1';
+String _$profileRepositoryHash() => r'90045dc47e2bc405bc303e09475a74a78a2f1d1e';

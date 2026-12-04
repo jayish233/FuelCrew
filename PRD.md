@@ -122,4 +122,4 @@ We're a group of friends training together. Paid trackers (MyFitnessPal, Healthi
 
 ## 10. Open questions
 Resolved: AI photo scan + search + barcode in v1 · full food logs shared · Android + iOS at launch · name FuelCrew, dark-first.
-Still open: confirm the exact Gemini model ID available on your API key; who owns the Apple Developer account.
+Gemini model: `gemini-3.5-flash` (set via `GEMINI_MODEL`; chosen 4 Dec 2026 after testing the key: 3.5/3.6 Flash answered in ~3 s, 3.7/3.8 Flash were overloaded). Still open: who owns the Apple Developer account.

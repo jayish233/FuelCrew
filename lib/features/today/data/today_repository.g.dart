@@ -8,18 +8,14 @@ part of 'today_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with Supabase + Drift.
 
 @ProviderFor(todayRepository)
 final todayRepositoryProvider = TodayRepositoryProvider._();
-
-/// Fixture seam. Claude Code replaces this body with Supabase + Drift.
 
 final class TodayRepositoryProvider
     extends
         $FunctionalProvider<TodayRepository, TodayRepository, TodayRepository>
     with $Provider<TodayRepository> {
-  /// Fixture seam. Claude Code replaces this body with Supabase + Drift.
   TodayRepositoryProvider._()
     : super(
         from: null,
@@ -53,4 +49,4 @@ final class TodayRepositoryProvider
   }
 }
 
-String _$todayRepositoryHash() => r'e5eb31951bbbce1370e73f3e7d7c1f5751c241e0';
+String _$todayRepositoryHash() => r'513aef503d0bd7ff9d7f542596d755d2d8912a7f';

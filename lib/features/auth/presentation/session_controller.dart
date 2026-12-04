@@ -14,13 +14,17 @@ class SessionController extends _$SessionController {
   @override
   SessionStatus build() {
     final repo = ref.watch(authRepositoryProvider);
-    final sub = repo.signedInChanges.listen((_) => unawaited(_refresh()));
+    final sub = repo.signedInChanges.listen(
+      (_) => unawaited(_refresh()),
+      // Auth stream errors (e.g. a failed token refresh while offline) must not
+      // crash; re-read the session so the router reflects what is left.
+      onError: (Object _) => unawaited(_refresh()),
+    );
     ref.onDispose(sub.cancel);
     return SessionStatus.loading;
   }
 
-  /// shortcut: in-memory until Step 4 saves body stats to `profiles`;
-  /// after a restart the user sees onboarding again.
+  /// Call after onboarding is saved; avoids re-querying `profiles`.
   void markOnboarded() => state = SessionStatus.ready;
 
   Future<void> _refresh() async {

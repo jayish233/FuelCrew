@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fuelcrew/core/result.dart';
 import 'package:fuelcrew/features/food/data/food_repository.dart';
 import 'package:fuelcrew/features/food/domain/add_food_state.dart';
@@ -9,36 +11,38 @@ part 'add_food_controller.g.dart';
 
 @riverpod
 class AddFoodController extends _$AddFoodController {
+  /// Bumped per search; only the newest response may update the list.
+  int _latest = 0;
+
+  /// Wait after the last keystroke before asking Open Food Facts, which
+  /// allows only ~10 searches a minute. Tests set it to zero.
+  static Duration offDelay = const Duration(milliseconds: 400);
+  Timer? _offTimer;
+
   @override
   AddFoodState build(MealType meal) {
-    ref.watch(foodRepositoryProvider);
-    final foods = _search('paneer', FoodTab.all);
+    ref
+      ..watch(foodRepositoryProvider)
+      ..onDispose(() => _offTimer?.cancel());
+    unawaited(_search('', FoodTab.all));
     return AddFoodState(
       meal: meal,
-      query: 'paneer',
+      query: '',
       tab: FoodTab.all,
-      foods: foods,
-      selectedId: foods.isEmpty ? null : foods.first.id,
+      foods: const [],
+      selectedId: null,
       servingLabel: '150 g',
     );
   }
 
   void setQuery(String query) {
-    final foods = _search(query, state.tab);
-    state = state.copyWith(
-      query: query,
-      foods: foods,
-      selectedId: _keepSelection(foods),
-    );
+    state = state.copyWith(query: query);
+    unawaited(_search(query, state.tab));
   }
 
   void setTab(FoodTab tab) {
-    final foods = _search(state.query, tab);
-    state = state.copyWith(
-      tab: tab,
-      foods: foods,
-      selectedId: _keepSelection(foods),
-    );
+    state = state.copyWith(tab: tab);
+    unawaited(_search(state.query, tab));
   }
 
   void selectFood(String id) {
@@ -58,14 +62,91 @@ class AddFoodController extends _$AddFoodController {
     state = state.copyWith(servingLabel: label);
   }
 
-  List<FoodItem> _search(String query, FoodTab tab) {
-    final result = ref
+  /// Looks up a scanned code and selects the food. Returns a message to
+  /// toast, or null when the food is now selected.
+  Future<String?> lookupBarcode(String barcode) async {
+    final result = await ref
+        .read(foodRepositoryProvider)
+        .findByBarcode(barcode);
+    if (!ref.mounted) {
+      return null;
+    }
+    switch (result) {
+      case Failure(:final message):
+        return message;
+      case Success(value: null):
+        return 'No product found for $barcode';
+      case Success(value: final FoodItem food):
+        _latest++; // a search still in flight must not replace this
+        _offTimer?.cancel();
+        state = state.copyWith(
+          foods: [food, ...state.foods.where((f) => f.id != food.id)],
+          selectedId: food.id,
+          servingLabel: food.servings.isEmpty
+              ? state.servingLabel
+              : food.servings.first.label,
+          scannedFoodId: food.id,
+        );
+        return null;
+    }
+  }
+
+  /// Open Food Facts results are saved into `foods` before logging.
+  Future<Result<FoodItem>> ensureStored(FoodItem food) =>
+      ref.read(foodRepositoryProvider).ensureStored(food);
+
+  Future<void> _search(String query, FoodTab tab) async {
+    final request = ++_latest;
+    _offTimer?.cancel();
+    final result = await ref
         .read(foodRepositoryProvider)
         .search(query: query, tab: tab);
-    return switch (result) {
-      Success(:final value) => value,
-      Failure() => const [],
+    // Sheet closed, or a newer keystroke already started another search.
+    if (!ref.mounted || request != _latest) {
+      return;
+    }
+    state = switch (result) {
+      Success(:final value) => state.copyWith(
+        foods: value,
+        selectedId: _keepSelection(value),
+        error: null,
+      ),
+      Failure(:final message) => state.copyWith(error: message),
     };
+    if (result case Success(:final value)
+        when tab == FoodTab.all &&
+            value.length < 5 &&
+            query.trim().length >= 3) {
+      _offTimer = Timer(offDelay, () => unawaited(_addOff(query, request)));
+    }
+  }
+
+  /// Appends packaged products under our own results (fewer than 5 hits).
+  Future<void> _addOff(String query, int request) async {
+    final result = await ref
+        .read(foodRepositoryProvider)
+        .searchOpenFoodFacts(query);
+    if (!ref.mounted || request != _latest) {
+      return;
+    }
+    switch (result) {
+      case Success(:final value):
+        final known = {
+          for (final food in state.foods)
+            if (food.barcode != null) food.barcode,
+        };
+        final extra = [
+          for (final food in value)
+            if (!known.contains(food.barcode)) food,
+        ];
+        final foods = [...state.foods, ...extra];
+        state = state.copyWith(foods: foods, selectedId: _keepSelection(foods));
+      case Failure(:final message):
+        // OFF is a bonus; only speak up when the user has nothing to pick.
+        if (state.foods.isEmpty) {
+          state = state.copyWith(error: message);
+        }
+    }
   }
 
   String? _keepSelection(List<FoodItem> foods) {

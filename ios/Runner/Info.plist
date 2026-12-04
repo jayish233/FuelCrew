@@ -10,6 +10,8 @@
 	<string>Fuelcrew</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>FuelCrew uses the camera to scan food barcodes.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

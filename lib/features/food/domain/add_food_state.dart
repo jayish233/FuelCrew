@@ -13,5 +13,11 @@ abstract class AddFoodState with _$AddFoodState {
     required List<FoodItem> foods,
     required String? selectedId,
     required String servingLabel,
+
+    /// Last search failure, shown as a toast by the sheet.
+    String? error,
+
+    /// The food found by the barcode scanner, so its log gets `barcode`.
+    String? scannedFoodId,
   }) = _AddFoodState;
 }

@@ -29,6 +29,7 @@ abstract class FoodItem with _$FoodItem {
     @Default(false) bool recent,
     @Default(false) bool favorite,
     @Default('seed') String source,
+    String? barcode,
   }) = _FoodItem;
 
   factory FoodItem.fromJson(Map<String, Object?> json) =>

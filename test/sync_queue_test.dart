@@ -1,0 +1,209 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fuelcrew/core/result.dart';
+import 'package:fuelcrew/features/today/data/today_repository.dart';
+import 'package:fuelcrew/features/today/domain/food_log.dart';
+import 'package:fuelcrew/features/today/domain/today_data.dart';
+import 'package:fuelcrew/services/local_db.dart';
+import 'package:fuelcrew/services/sync_queue.dart';
+
+/// Stands in for Supabase: rows keyed like the real upsert conflict targets.
+final class _FakeServer implements SyncUploader {
+  final logs = <String, Map<String, Object?>>{}; // by client_id
+  final water = <String, int>{}; // by user_id|log_date
+  int logUploads = 0;
+  bool offline = false;
+  Completer<void>? hold; // pause an upload mid-flight
+
+  @override
+  Future<void> upsertFoodLogs(List<Map<String, Object?>> rows) async {
+    if (offline) {
+      throw Exception('SocketException: network unreachable');
+    }
+    logUploads++;
+    for (final row in rows) {
+      logs[row['client_id']! as String] = row;
+    }
+  }
+
+  @override
+  Future<void> upsertWater(List<Map<String, Object?>> rows) async {
+    if (offline) {
+      throw Exception('SocketException: network unreachable');
+    }
+    await hold?.future;
+    for (final row in rows) {
+      water['${row['user_id']}|${row['log_date']}'] = row['glasses']! as int;
+    }
+  }
+}
+
+FoodLog _log(String clientId, {String label = 'Paneer bhurji'}) => FoodLog(
+  id: clientId,
+  clientId: clientId,
+  logDate: DateTime(2026, 12, 4),
+  meal: MealType.lunch,
+  label: label,
+  servingLabel: '150 g',
+  grams: 150,
+  kcal: 390,
+  proteinG: 21,
+  carbsG: 7.5,
+  fatG: 30,
+  source: 'search',
+  foodId: 'food-1',
+);
+
+void main() {
+  late LocalDb db;
+  late _FakeServer server;
+  late SyncQueue queue;
+  late LocalTodayRepository repo;
+  String? uid = 'user-a';
+
+  setUp(() {
+    uid = 'user-a';
+    db = LocalDb(NativeDatabase.memory());
+    server = _FakeServer();
+    queue = SyncQueue(db: db, uploader: server, currentUserId: () => uid);
+    repo = LocalTodayRepository(db: db, sync: queue, currentUserId: () => uid);
+  });
+
+  tearDown(() async {
+    queue.dispose();
+    await db.close();
+  });
+
+  Future<int> pendingLogs() async => (await (db.select(
+    db.localFoodLogs,
+  )..where((t) => t.synced.equals(false))).get()).length;
+
+  test(
+    'a log shows in Today straight away and then reaches the server',
+    () async {
+      final day = DateTime(2026, 12, 4);
+      final days = repo.watchDay(day);
+      final updates = <TodayData>[];
+      final sub = days.listen(updates.add);
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+
+      expect(await repo.addLogs([_log('c1')]), isA<Success<Unit>>());
+      await pumpEventQueue();
+
+      expect(updates.last.logs.single.label, 'Paneer bhurji');
+      expect(updates.last.logs.single.foodId, 'food-1');
+      expect(server.logs.keys, ['c1']);
+      expect(server.logs['c1']!['user_id'], 'user-a');
+      expect(server.logs['c1']!['log_date'], '2026-12-04');
+      expect(await pendingLogs(), 0);
+    },
+  );
+
+  test(
+    'offline writes stay queued and upload once the network is back',
+    () async {
+      server.offline = true;
+      await repo.addLogs([_log('c1'), _log('c2', label: 'Roti')]);
+      await pumpEventQueue();
+
+      expect(server.logs, isEmpty);
+      expect(await pendingLogs(), 2);
+      expect(queue.waitingToRetry, isTrue);
+
+      server.offline = false;
+      await queue.flush();
+
+      expect(server.logs.keys.toSet(), {'c1', 'c2'});
+      expect(await pendingLogs(), 0);
+      expect(queue.waitingToRetry, isFalse);
+    },
+  );
+
+  test('retries and repeated client_ids never duplicate a log', () async {
+    await repo.addLogs([_log('c1')]);
+    await repo.addLogs([
+      _log('c1'),
+    ]); // e.g. a double tap re-sending the same log
+    await queue.flush();
+    await queue.flush();
+    await pumpEventQueue();
+
+    expect(server.logs.length, 1);
+    expect(await db.select(db.localFoodLogs).get(), hasLength(1));
+    expect(server.logUploads, 1); // nothing pending after the first upload
+  });
+
+  test('a water tap during an upload is not lost', () async {
+    final day = DateTime(2026, 12, 4);
+    server.hold = Completer();
+    await repo.setWater(day, 5); // flush starts, upload of 5 is held
+    await pumpEventQueue();
+    await repo.setWater(day, 6); // lands mid-upload
+    server.hold!.complete();
+    server.hold = null;
+    await pumpEventQueue();
+    await queue.flush();
+
+    expect(server.water['user-a|2026-12-04'], 6);
+    final row = await db.select(db.localWaterLogs).getSingle();
+    expect(row.glasses, 6);
+    expect(row.synced, isTrue);
+  });
+
+  test("another user's pending rows are never uploaded", () async {
+    server.offline = true;
+    await repo.addLogs([_log('a-log')]);
+    await pumpEventQueue();
+
+    uid = 'user-b';
+    server.offline = false;
+    await queue.flush();
+    expect(server.logs, isEmpty);
+    final seenByB = await repo.watchDay(DateTime(2026, 12, 4)).first;
+    expect(seenByB.logs, isEmpty);
+
+    uid = 'user-a';
+    await queue.flush();
+    expect(server.logs.keys, ['a-log']);
+  });
+
+  test('signed out: writes are refused, not silently dropped', () async {
+    uid = null;
+    final result = await repo.addLogs([_log('c1')]);
+    expect(result, isA<Failure<Unit>>());
+  });
+
+  group('streakDays', () {
+    final today = DateTime(2026, 12, 4);
+
+    test('counts back from today', () {
+      expect(streakDays({'2026-12-04', '2026-12-03', '2026-12-02'}, today), 3);
+    });
+
+    test('a gap ends the streak', () {
+      expect(streakDays({'2026-12-04', '2026-12-02'}, today), 1);
+    });
+
+    test("today not logged yet keeps yesterday's streak alive", () {
+      expect(streakDays({'2026-12-03', '2026-12-02'}, today), 2);
+    });
+
+    test('crosses month boundaries', () {
+      expect(
+        streakDays({
+          '2026-12-01',
+          '2026-11-30',
+          '2026-11-29',
+        }, DateTime(2026, 12)), // 1 Dec
+        3,
+      );
+    });
+
+    test('nothing logged', () {
+      expect(streakDays({}, today), 0);
+    });
+  });
+}

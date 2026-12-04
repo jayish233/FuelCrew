@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fuelcrew/features/auth/presentation/session_controller.dart';
 import 'package:fuelcrew/features/auth/presentation/sign_in_screen.dart';
 import 'package:fuelcrew/features/crew/presentation/crew_screen.dart';
+import 'package:fuelcrew/features/food/presentation/barcode_scanner_screen.dart';
 import 'package:fuelcrew/features/food/presentation/scan_review_screen.dart';
 import 'package:fuelcrew/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_screen.dart';
@@ -20,6 +21,7 @@ const _appPaths = {
   '/profile',
   '/onboarding',
   '/scan',
+  '/barcode',
 };
 
 /// Where to send [path] for this [status]; null means stay.
@@ -101,6 +103,10 @@ GoRouter _buildRouter(ValueListenable<SessionStatus> session) => GoRouter(
     GoRoute(
       path: '/scan',
       builder: (context, state) => const ScanReviewScreen(),
+    ),
+    GoRoute(
+      path: '/barcode',
+      builder: (context, state) => const BarcodeScannerScreen(),
     ),
   ],
 );

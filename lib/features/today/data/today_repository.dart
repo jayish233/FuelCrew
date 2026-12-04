@@ -1,25 +1,64 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:fuelcrew/app/env.dart';
+import 'package:fuelcrew/core/format.dart';
+import 'package:fuelcrew/core/result.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
+import 'package:fuelcrew/services/local_db.dart';
+import 'package:fuelcrew/services/sync_queue.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'today_repository.g.dart';
 
+const waterGoal = 8;
+
 abstract class TodayRepository {
-  TodayData initial();
+  /// Emits the day now and again after every local write.
+  Stream<TodayData> watchDay(DateTime day);
+
+  Future<Result<Unit>> addLogs(List<FoodLog> logs);
+
+  Future<Result<Unit>> setWater(DateTime day, int glasses);
 }
 
+/// In-memory day for running without `.env.json`.
 final class FixtureTodayRepository implements TodayRepository {
-  const FixtureTodayRepository();
+  FixtureTodayRepository() : _day = _fixtureDay();
+
+  TodayData _day;
+  final _changes = StreamController<TodayData>.broadcast();
+
+  @override
+  Stream<TodayData> watchDay(DateTime day) async* {
+    yield _day;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<Result<Unit>> addLogs(List<FoodLog> logs) async {
+    _emit(_day.copyWith(logs: [..._day.logs, ...logs]));
+    return const Success(unit);
+  }
+
+  @override
+  Future<Result<Unit>> setWater(DateTime day, int glasses) async {
+    _emit(_day.copyWith(waterGlasses: glasses));
+    return const Success(unit);
+  }
+
+  void _emit(TodayData day) => _changes.add(_day = day);
 
   static final DateTime _date = DateTime(2026, 12, 4);
 
-  @override
-  TodayData initial() {
+  static TodayData _fixtureDay() {
     return TodayData(
       date: _date,
       streakDays: 12,
       waterGlasses: 5,
-      waterGoal: 8,
+      waterGoal: waterGoal,
       logs: [
         FoodLog(
           id: 'log-oats',
@@ -96,6 +135,149 @@ final class FixtureTodayRepository implements TodayRepository {
   }
 }
 
-/// Fixture seam. Claude Code replaces this body with Supabase + Drift.
+/// Drift is the source of truth for the signed-in user's day; [SyncQueue]
+/// pushes every write to Supabase in the background.
+///
+/// shortcut: rows logged on another device are not pulled down, so a new
+/// install starts with an empty Today. Add a pull of today's rows if needed.
+final class LocalTodayRepository implements TodayRepository {
+  LocalTodayRepository({
+    required this._db,
+    required this._sync,
+    required this._currentUserId,
+  });
+
+  final LocalDb _db;
+  final SyncQueue _sync;
+  final String? Function() _currentUserId;
+
+  @override
+  Stream<TodayData> watchDay(DateTime day) {
+    // A Drift query stream emits once, then after every write to these
+    // tables, and cancels cleanly (an async* + tableUpdates loop did not).
+    return _db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {_db.localFoodLogs, _db.localWaterLogs},
+        )
+        .watch()
+        .asyncMap((_) => _load(day));
+  }
+
+  @override
+  Future<Result<Unit>> addLogs(List<FoodLog> logs) => _write((uid) async {
+    await _db.batch((batch) {
+      batch.insertAll(_db.localFoodLogs, [
+        for (final log in logs)
+          LocalFoodLogsCompanion.insert(
+            clientId: log.clientId,
+            userId: uid,
+            foodId: Value(log.foodId),
+            logDate: isoDay(log.logDate),
+            meal: log.meal.name,
+            label: log.label,
+            servingLabel: log.servingLabel,
+            grams: log.grams,
+            kcal: log.kcal,
+            proteinG: log.proteinG,
+            carbsG: log.carbsG,
+            fatG: log.fatG,
+            source: log.source,
+            createdAt: DateTime.now(),
+          ),
+      ], mode: InsertMode.insertOrIgnore); // same client_id twice = one log
+    });
+  });
+
+  @override
+  Future<Result<Unit>> setWater(DateTime day, int glasses) => _write((uid) {
+    return _db
+        .into(_db.localWaterLogs)
+        .insertOnConflictUpdate(
+          LocalWaterLogsCompanion.insert(
+            userId: uid,
+            logDate: isoDay(day),
+            glasses: glasses,
+            synced: const Value(false),
+          ),
+        );
+  });
+
+  Future<Result<Unit>> _write(Future<void> Function(String uid) write) async {
+    final uid = _currentUserId();
+    if (uid == null) {
+      return const Failure('Not signed in');
+    }
+    try {
+      await write(uid);
+    } on Exception {
+      return const Failure('Could not save on this phone. Try again.');
+    }
+    unawaited(_sync.flush());
+    return const Success(unit);
+  }
+
+  Future<TodayData> _load(DateTime day) async {
+    final uid = _currentUserId();
+    final empty = TodayData(
+      date: day,
+      streakDays: 0,
+      waterGlasses: 0,
+      waterGoal: waterGoal,
+      logs: const [],
+    );
+    if (uid == null) {
+      return empty;
+    }
+    final key = isoDay(day);
+    final rows =
+        await (_db.select(_db.localFoodLogs)
+              ..where((t) => t.userId.equals(uid) & t.logDate.equals(key))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    final water =
+        await (_db.select(_db.localWaterLogs)
+              ..where((t) => t.userId.equals(uid) & t.logDate.equals(key)))
+            .getSingleOrNull();
+    final days = _db.selectOnly(_db.localFoodLogs, distinct: true)
+      ..addColumns([_db.localFoodLogs.logDate])
+      ..where(_db.localFoodLogs.userId.equals(uid));
+    final logged = {
+      for (final row in await days.get()) row.read(_db.localFoodLogs.logDate)!,
+    };
+    return empty.copyWith(
+      streakDays: streakDays(logged, day),
+      waterGlasses: water?.glasses ?? 0,
+      logs: [for (final row in rows) _toLog(row, day)],
+    );
+  }
+
+  static FoodLog _toLog(LocalFoodLog row, DateTime day) => FoodLog(
+    id: row.clientId,
+    clientId: row.clientId,
+    logDate: day,
+    meal: MealType.values.byName(row.meal),
+    label: row.label,
+    servingLabel: row.servingLabel,
+    grams: row.grams,
+    kcal: row.kcal,
+    proteinG: row.proteinG,
+    carbsG: row.carbsG,
+    fatG: row.fatG,
+    source: row.source,
+    foodId: row.foodId,
+  );
+}
+
 @Riverpod(keepAlive: true)
-TodayRepository todayRepository(Ref ref) => const FixtureTodayRepository();
+TodayRepository todayRepository(Ref ref) {
+  if (!Env.hasSupabase) {
+    return FixtureTodayRepository();
+  }
+  final auth = Supabase.instance.client.auth;
+  return LocalTodayRepository(
+    db: ref.watch(localDbProvider),
+    sync: ref.watch(syncQueueProvider),
+    currentUserId: () => auth.currentUser?.id,
+  );
+}

@@ -62,6 +62,7 @@ void main() {
       expect(sessionRedirect(SessionStatus.ready, '/sign-in'), '/today');
       expect(sessionRedirect(SessionStatus.ready, '/'), '/today');
       expect(sessionRedirect(SessionStatus.ready, '/crew'), isNull);
+      expect(sessionRedirect(SessionStatus.ready, '/barcode'), isNull);
       expect(sessionRedirect(SessionStatus.ready, '/onboarding'), isNull);
     });
 
@@ -100,5 +101,12 @@ void main() {
       ..emit(signedIn: true);
     await pumpEventQueue();
     expect(read(), SessionStatus.ready);
+
+    // A failed token refresh arrives as a stream error and ends the session.
+    auth
+      ..signedIn = false
+      ..changes.addError(Exception('Connection refused'));
+    await pumpEventQueue();
+    expect(read(), SessionStatus.signedOut);
   });
 }

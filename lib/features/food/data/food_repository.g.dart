@@ -8,17 +8,13 @@ part of 'food_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with Supabase, OFF, and scan.
 
 @ProviderFor(foodRepository)
 final foodRepositoryProvider = FoodRepositoryProvider._();
 
-/// Fixture seam. Claude Code replaces this body with Supabase, OFF, and scan.
-
 final class FoodRepositoryProvider
     extends $FunctionalProvider<FoodRepository, FoodRepository, FoodRepository>
     with $Provider<FoodRepository> {
-  /// Fixture seam. Claude Code replaces this body with Supabase, OFF, and scan.
   FoodRepositoryProvider._()
     : super(
         from: null,
@@ -52,4 +48,4 @@ final class FoodRepositoryProvider
   }
 }
 
-String _$foodRepositoryHash() => r'74fb84a136dbca7f31abcd4c36cd6d5d512dc1d6';
+String _$foodRepositoryHash() => r'94682c883ecf96ec49c680d952ae2eeb7a73b500';

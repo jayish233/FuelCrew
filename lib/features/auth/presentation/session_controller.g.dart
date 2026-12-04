@@ -44,7 +44,7 @@ final class SessionControllerProvider
   }
 }
 
-String _$sessionControllerHash() => r'24ecffaeeb0fb9afef845f47130c4b72f0d59140';
+String _$sessionControllerHash() => r'7df79f7542ca0b0400ed7beb1b8b75202a48a253';
 
 /// Where the router may send the user, derived from auth + body stats.
 

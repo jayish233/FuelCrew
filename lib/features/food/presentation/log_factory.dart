@@ -9,6 +9,7 @@ FoodLog logFromFood({
   required ServingOption serving,
   required MealType meal,
   required DateTime date,
+  String source = 'search',
 }) {
   final amount = amountForGrams(
     grams: serving.grams,
@@ -29,7 +30,8 @@ FoodLog logFromFood({
     proteinG: amount.proteinG,
     carbsG: amount.carbsG,
     fatG: amount.fatG,
-    source: 'search',
+    source: source,
+    foodId: food.id,
   );
 }
 

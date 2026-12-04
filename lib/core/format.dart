@@ -41,3 +41,9 @@ String formatDayLabel(DateTime date) {
 }
 
 String formatMacro(num value) => value.round().toString();
+
+/// `yyyy-MM-dd` for the local calendar day of [date] (Postgres `date` text).
+String isoDay(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

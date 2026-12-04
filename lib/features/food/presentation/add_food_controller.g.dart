@@ -58,7 +58,7 @@ final class AddFoodControllerProvider
   }
 }
 
-String _$addFoodControllerHash() => r'e97841ba3c80cf19c59515b22c370b2b918548f9';
+String _$addFoodControllerHash() => r'4025ce14e57430d0fd2b9eafb8047239312911a1';
 
 final class AddFoodControllerFamily extends $Family
     with

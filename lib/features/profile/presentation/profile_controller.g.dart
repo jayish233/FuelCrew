@@ -13,7 +13,7 @@ part of 'profile_controller.dart';
 final profileControllerProvider = ProfileControllerProvider._();
 
 final class ProfileControllerProvider
-    extends $NotifierProvider<ProfileController, UserProfile> {
+    extends $AsyncNotifierProvider<ProfileController, UserProfile> {
   ProfileControllerProvider._()
     : super(
         from: null,
@@ -31,29 +31,21 @@ final class ProfileControllerProvider
   @$internal
   @override
   ProfileController create() => ProfileController();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(UserProfile value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<UserProfile>(value),
-    );
-  }
 }
 
-String _$profileControllerHash() => r'fce8a0a9366c32e017d8916fbb6f3ee0eb4145df';
+String _$profileControllerHash() => r'7c443745d6be57f510da2ef44492c20d3d300414';
 
-abstract class _$ProfileController extends $Notifier<UserProfile> {
-  UserProfile build();
+abstract class _$ProfileController extends $AsyncNotifier<UserProfile> {
+  FutureOr<UserProfile> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<UserProfile, UserProfile>;
+    final ref = this.ref as $Ref<AsyncValue<UserProfile>, UserProfile>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<UserProfile, UserProfile>,
-              UserProfile,
+              AnyNotifier<AsyncValue<UserProfile>, UserProfile>,
+              AsyncValue<UserProfile>,
               Object?,
               Object?
             >;

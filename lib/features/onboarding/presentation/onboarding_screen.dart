@@ -4,6 +4,7 @@ import 'package:fuelcrew/app/theme/tokens.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_input.dart';
+import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/auth/presentation/session_controller.dart';
 import 'package:fuelcrew/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:fuelcrew/features/onboarding/presentation/onboarding_steps.dart';
@@ -104,7 +105,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     };
   }
 
-  void _continue(bool last, NutritionTargets targets) {
+  Future<void> _continue(bool last, NutritionTargets targets) async {
     final notifier = ref.read(onboardingControllerProvider.notifier);
     if (!last) {
       if (ref.read(onboardingControllerProvider).step == 0) {
@@ -115,9 +116,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     final draft = ref.read(onboardingControllerProvider);
-    ref
+    final message = await ref
         .read(profileControllerProvider.notifier)
-        .applyTargets(name: draft.name, input: draft.input, targets: targets);
+        .saveOnboarding(name: draft.name, input: draft.input, targets: targets);
+    if (!mounted) {
+      return;
+    }
+    if (message != null) {
+      showAppToast(context, message);
+      return;
+    }
     ref.read(sessionControllerProvider.notifier).markOnboarded();
     context.go('/today');
   }

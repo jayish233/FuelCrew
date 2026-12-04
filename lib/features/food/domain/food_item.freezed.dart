@@ -289,7 +289,7 @@ as double,
 /// @nodoc
 mixin _$FoodItem {
 
- String get id; String get name; double get kcalPer100g; double get proteinPer100g; double get carbsPer100g; double get fatPer100g; String? get brand; String? get subtitle; List<ServingOption> get servings; bool get recent; bool get favorite; String get source;
+ String get id; String get name; double get kcalPer100g; double get proteinPer100g; double get carbsPer100g; double get fatPer100g; String? get brand; String? get subtitle; List<ServingOption> get servings; bool get recent; bool get favorite; String get source; String? get barcode;
 /// Create a copy of FoodItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -303,20 +303,20 @@ $FoodItemCopyWith<FoodItem> get copyWith => _$FoodItemCopyWithImpl<FoodItem>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as FoodItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kcalPer100g, _this.kcalPer100g) || other.kcalPer100g == _this.kcalPer100g)&&(identical(other.proteinPer100g, _this.proteinPer100g) || other.proteinPer100g == _this.proteinPer100g)&&(identical(other.carbsPer100g, _this.carbsPer100g) || other.carbsPer100g == _this.carbsPer100g)&&(identical(other.fatPer100g, _this.fatPer100g) || other.fatPer100g == _this.fatPer100g)&&(identical(other.brand, _this.brand) || other.brand == _this.brand)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&const DeepCollectionEquality().equals(other.servings, _this.servings)&&(identical(other.recent, _this.recent) || other.recent == _this.recent)&&(identical(other.favorite, _this.favorite) || other.favorite == _this.favorite)&&(identical(other.source, _this.source) || other.source == _this.source));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.kcalPer100g, _this.kcalPer100g) || other.kcalPer100g == _this.kcalPer100g)&&(identical(other.proteinPer100g, _this.proteinPer100g) || other.proteinPer100g == _this.proteinPer100g)&&(identical(other.carbsPer100g, _this.carbsPer100g) || other.carbsPer100g == _this.carbsPer100g)&&(identical(other.fatPer100g, _this.fatPer100g) || other.fatPer100g == _this.fatPer100g)&&(identical(other.brand, _this.brand) || other.brand == _this.brand)&&(identical(other.subtitle, _this.subtitle) || other.subtitle == _this.subtitle)&&const DeepCollectionEquality().equals(other.servings, _this.servings)&&(identical(other.recent, _this.recent) || other.recent == _this.recent)&&(identical(other.favorite, _this.favorite) || other.favorite == _this.favorite)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.barcode, _this.barcode) || other.barcode == _this.barcode));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as FoodItem;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.kcalPer100g,_this.proteinPer100g,_this.carbsPer100g,_this.fatPer100g,_this.brand,_this.subtitle,const DeepCollectionEquality().hash(_this.servings),_this.recent,_this.favorite,_this.source);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.kcalPer100g,_this.proteinPer100g,_this.carbsPer100g,_this.fatPer100g,_this.brand,_this.subtitle,const DeepCollectionEquality().hash(_this.servings),_this.recent,_this.favorite,_this.source,_this.barcode);
 }
 
 @override
 String toString() {
   final _this = this as FoodItem;
-  return 'FoodItem(id: ${_this.id}, name: ${_this.name}, kcalPer100g: ${_this.kcalPer100g}, proteinPer100g: ${_this.proteinPer100g}, carbsPer100g: ${_this.carbsPer100g}, fatPer100g: ${_this.fatPer100g}, brand: ${_this.brand}, subtitle: ${_this.subtitle}, servings: ${_this.servings}, recent: ${_this.recent}, favorite: ${_this.favorite}, source: ${_this.source})';
+  return 'FoodItem(id: ${_this.id}, name: ${_this.name}, kcalPer100g: ${_this.kcalPer100g}, proteinPer100g: ${_this.proteinPer100g}, carbsPer100g: ${_this.carbsPer100g}, fatPer100g: ${_this.fatPer100g}, brand: ${_this.brand}, subtitle: ${_this.subtitle}, servings: ${_this.servings}, recent: ${_this.recent}, favorite: ${_this.favorite}, source: ${_this.source}, barcode: ${_this.barcode})';
 }
 
 
@@ -327,7 +327,7 @@ abstract mixin class $FoodItemCopyWith<$Res>  {
   factory $FoodItemCopyWith(FoodItem value, $Res Function(FoodItem) _then) = _$FoodItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, String? brand, String? subtitle, List<ServingOption> servings, bool recent, bool favorite, String source
+ String id, String name, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, String? brand, String? subtitle, List<ServingOption> servings, bool recent, bool favorite, String source, String? barcode
 });
 
 
@@ -344,7 +344,7 @@ class _$FoodItemCopyWithImpl<$Res>
 
 /// Create a copy of FoodItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? brand = freezed,Object? subtitle = freezed,Object? servings = null,Object? recent = null,Object? favorite = null,Object? source = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? brand = freezed,Object? subtitle = freezed,Object? servings = null,Object? recent = null,Object? favorite = null,Object? source = null,Object? barcode = freezed,}) {
   return _then(FoodItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -358,7 +358,8 @@ as String?,servings: null == servings ? _self.servings : servings // ignore: cas
 as List<ServingOption>,recent: null == recent ? _self.recent : recent // ignore: cast_nullable_to_non_nullable
 as bool,favorite: null == favorite ? _self.favorite : favorite // ignore: cast_nullable_to_non_nullable
 as bool,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as String,barcode: freezed == barcode ? _self.barcode : barcode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -443,10 +444,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source,  String? barcode)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FoodItem() when $default != null:
-return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source);case _:
+return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source,_that.barcode);case _:
   return orElse();
 
 }
@@ -464,10 +465,10 @@ return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source,  String? barcode)  $default,) {final _that = this;
 switch (_that) {
 case _FoodItem():
-return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source);case _:
+return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source,_that.barcode);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -484,10 +485,10 @@ return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  double kcalPer100g,  double proteinPer100g,  double carbsPer100g,  double fatPer100g,  String? brand,  String? subtitle,  List<ServingOption> servings,  bool recent,  bool favorite,  String source,  String? barcode)?  $default,) {final _that = this;
 switch (_that) {
 case _FoodItem() when $default != null:
-return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source);case _:
+return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that.carbsPer100g,_that.fatPer100g,_that.brand,_that.subtitle,_that.servings,_that.recent,_that.favorite,_that.source,_that.barcode);case _:
   return null;
 
 }
@@ -499,7 +500,7 @@ return $default(_that.id,_that.name,_that.kcalPer100g,_that.proteinPer100g,_that
 @JsonSerializable()
 
 class _FoodItem implements FoodItem {
-  const _FoodItem({required this.id, required this.name, required this.kcalPer100g, required this.proteinPer100g, required this.carbsPer100g, required this.fatPer100g, this.brand, this.subtitle,  List<ServingOption> servings = const <ServingOption>[], this.recent = false, this.favorite = false, this.source = 'seed'}): _servings = servings;
+  const _FoodItem({required this.id, required this.name, required this.kcalPer100g, required this.proteinPer100g, required this.carbsPer100g, required this.fatPer100g, this.brand, this.subtitle,  List<ServingOption> servings = const <ServingOption>[], this.recent = false, this.favorite = false, this.source = 'seed', this.barcode}): _servings = servings;
   factory _FoodItem.fromJson(Map<String, dynamic> json) => _$FoodItemFromJson(json);
 
 @override final  String id;
@@ -520,6 +521,7 @@ class _FoodItem implements FoodItem {
 @override@JsonKey() final  bool recent;
 @override@JsonKey() final  bool favorite;
 @override@JsonKey() final  String source;
+@override final  String? barcode;
 
 /// Create a copy of FoodItem
 /// with the given fields replaced by the non-null parameter values.
@@ -534,18 +536,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FoodItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.kcalPer100g, kcalPer100g) || other.kcalPer100g == kcalPer100g)&&(identical(other.proteinPer100g, proteinPer100g) || other.proteinPer100g == proteinPer100g)&&(identical(other.carbsPer100g, carbsPer100g) || other.carbsPer100g == carbsPer100g)&&(identical(other.fatPer100g, fatPer100g) || other.fatPer100g == fatPer100g)&&(identical(other.brand, brand) || other.brand == brand)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&const DeepCollectionEquality().equals(other.servings, _servings)&&(identical(other.recent, recent) || other.recent == recent)&&(identical(other.favorite, favorite) || other.favorite == favorite)&&(identical(other.source, source) || other.source == source));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FoodItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.kcalPer100g, kcalPer100g) || other.kcalPer100g == kcalPer100g)&&(identical(other.proteinPer100g, proteinPer100g) || other.proteinPer100g == proteinPer100g)&&(identical(other.carbsPer100g, carbsPer100g) || other.carbsPer100g == carbsPer100g)&&(identical(other.fatPer100g, fatPer100g) || other.fatPer100g == fatPer100g)&&(identical(other.brand, brand) || other.brand == brand)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&const DeepCollectionEquality().equals(other.servings, _servings)&&(identical(other.recent, recent) || other.recent == recent)&&(identical(other.favorite, favorite) || other.favorite == favorite)&&(identical(other.source, source) || other.source == source)&&(identical(other.barcode, barcode) || other.barcode == barcode));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,kcalPer100g,proteinPer100g,carbsPer100g,fatPer100g,brand,subtitle,const DeepCollectionEquality().hash(_servings),recent,favorite,source);
+    return Object.hash(runtimeType,id,name,kcalPer100g,proteinPer100g,carbsPer100g,fatPer100g,brand,subtitle,const DeepCollectionEquality().hash(_servings),recent,favorite,source,barcode);
 }
 
 @override
 String toString() {
-    return 'FoodItem(id: $id, name: $name, kcalPer100g: $kcalPer100g, proteinPer100g: $proteinPer100g, carbsPer100g: $carbsPer100g, fatPer100g: $fatPer100g, brand: $brand, subtitle: $subtitle, servings: $servings, recent: $recent, favorite: $favorite, source: $source)';
+    return 'FoodItem(id: $id, name: $name, kcalPer100g: $kcalPer100g, proteinPer100g: $proteinPer100g, carbsPer100g: $carbsPer100g, fatPer100g: $fatPer100g, brand: $brand, subtitle: $subtitle, servings: $servings, recent: $recent, favorite: $favorite, source: $source, barcode: $barcode)';
 }
 
 
@@ -556,7 +558,7 @@ abstract mixin class _$FoodItemCopyWith<$Res> implements $FoodItemCopyWith<$Res>
   factory _$FoodItemCopyWith(_FoodItem value, $Res Function(_FoodItem) _then) = __$FoodItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, String? brand, String? subtitle, List<ServingOption> servings, bool recent, bool favorite, String source
+ String id, String name, double kcalPer100g, double proteinPer100g, double carbsPer100g, double fatPer100g, String? brand, String? subtitle, List<ServingOption> servings, bool recent, bool favorite, String source, String? barcode
 });
 
 
@@ -573,7 +575,7 @@ class __$FoodItemCopyWithImpl<$Res>
 
 /// Create a copy of FoodItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? brand = freezed,Object? subtitle = freezed,Object? servings = null,Object? recent = null,Object? favorite = null,Object? source = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? kcalPer100g = null,Object? proteinPer100g = null,Object? carbsPer100g = null,Object? fatPer100g = null,Object? brand = freezed,Object? subtitle = freezed,Object? servings = null,Object? recent = null,Object? favorite = null,Object? source = null,Object? barcode = freezed,}) {
   return _then(_FoodItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -587,7 +589,8 @@ as String?,servings: null == servings ? _self._servings : servings // ignore: ca
 as List<ServingOption>,recent: null == recent ? _self.recent : recent // ignore: cast_nullable_to_non_nullable
 as bool,favorite: null == favorite ? _self.favorite : favorite // ignore: cast_nullable_to_non_nullable
 as bool,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
-as String,
+as String,barcode: freezed == barcode ? _self.barcode : barcode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
