@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fuelcrew/app/theme/tokens.dart';
+import 'package:fuelcrew/core/theme_context.dart';
+import 'package:fuelcrew/core/widgets/app_button.dart';
+import 'package:fuelcrew/core/widgets/app_input.dart';
+import 'package:fuelcrew/core/widgets/app_tabs.dart';
+import 'package:fuelcrew/core/widgets/app_toast.dart';
+import 'package:fuelcrew/features/food/domain/food_item.dart';
+import 'package:fuelcrew/features/food/presentation/add_food_controller.dart';
+import 'package:fuelcrew/features/food/presentation/food_result_tile.dart';
+import 'package:fuelcrew/features/food/presentation/log_factory.dart';
+import 'package:fuelcrew/features/food/presentation/quick_add_dialog.dart';
+import 'package:fuelcrew/features/food/presentation/serving_editor.dart';
+import 'package:fuelcrew/features/today/domain/food_log.dart';
+import 'package:fuelcrew/features/today/presentation/today_controller.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+class AddFoodSheet extends ConsumerStatefulWidget {
+  const AddFoodSheet({required this.meal, super.key});
+
+  final MealType meal;
+
+  @override
+  ConsumerState<AddFoodSheet> createState() => _AddFoodSheetState();
+}
+
+class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
+  late final TextEditingController _query = TextEditingController(
+    text: 'paneer',
+  );
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(addFoodControllerProvider(widget.meal));
+    final notifier = ref.read(addFoodControllerProvider(widget.meal).notifier);
+    FoodItem? selected;
+    for (final food in state.foods) {
+      if (food.id == state.selectedId) {
+        selected = food;
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        AppSpace.s12,
+        AppSpace.screen,
+        AppSpace.s16,
+      ),
+      child: Column(
+        children: [
+          _Header(meal: widget.meal),
+          const SizedBox(height: AppSpace.s12),
+          _SearchRow(
+            controller: _query,
+            onChanged: notifier.setQuery,
+            onScan: _openScan,
+            onQuickAdd: _quickAdd,
+          ),
+          const SizedBox(height: AppSpace.s12),
+          AppTabs(
+            labels: const ['All', 'Recents', 'Favorites'],
+            index: state.tab.index,
+            onChanged: (index) => notifier.setTab(FoodTab.values[index]),
+          ),
+          const SizedBox(height: AppSpace.s16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('RESULTS', style: context.type.caption),
+          ),
+          const SizedBox(height: AppSpace.s8),
+          Expanded(
+            child: _Results(
+              foods: state.foods,
+              selectedId: state.selectedId,
+              onSelect: notifier.selectFood,
+            ),
+          ),
+          if (selected != null) ...[
+            ServingEditor(
+              food: selected,
+              servingLabel: state.servingLabel,
+              onSelect: notifier.selectServing,
+            ),
+            const SizedBox(height: AppSpace.s12),
+            AppButton(
+              label: 'Add to ${widget.meal.label}',
+              variant: AppButtonVariant.accent,
+              onPressed: () => _add(selected!, state.servingLabel),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _openScan() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.push('/scan'));
+  }
+
+  Future<void> _quickAdd() async {
+    final today = ref.read(todayControllerProvider);
+    final log = await showDialog<FoodLog>(
+      context: context,
+      builder: (context) {
+        return QuickAddDialog(meal: widget.meal, date: today.date);
+      },
+    );
+    if (log == null || !mounted) {
+      return;
+    }
+    ref.read(todayControllerProvider.notifier).addLog(log);
+    Navigator.of(context).pop();
+    showAppToast(context, '${log.label} added to ${widget.meal.label}');
+  }
+
+  void _add(FoodItem food, String servingLabel) {
+    final today = ref.read(todayControllerProvider);
+    final log = logFromFood(
+      food: food,
+      serving: servingFor(food, servingLabel),
+      meal: widget.meal,
+      date: today.date,
+    );
+    ref.read(todayControllerProvider.notifier).addLog(log);
+    Navigator.of(context).pop();
+    showAppToast(context, '${food.name} added to ${widget.meal.label}');
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.meal});
+
+  final MealType meal;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text('Add to ${meal.label}', style: context.type.h1)),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('Cancel', style: context.type.body),
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchRow extends StatelessWidget {
+  const _SearchRow({
+    required this.controller,
+    required this.onChanged,
+    required this.onScan,
+    required this.onQuickAdd,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onScan;
+  final VoidCallback onQuickAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: AppInput(
+            controller: controller,
+            hint: 'Search food',
+            prefix: Icon(
+              LucideIcons.search,
+              size: AppSize.icon,
+              color: context.colors.mutedForeground,
+            ),
+            onChanged: onChanged,
+          ),
+        ),
+        const SizedBox(width: AppSpace.s8),
+        _IconAction(icon: LucideIcons.scan, onPressed: onScan),
+        const SizedBox(width: AppSpace.s8),
+        _IconAction(icon: LucideIcons.zap, onPressed: onQuickAdd),
+      ],
+    );
+  }
+}
+
+class _Results extends StatelessWidget {
+  const _Results({
+    required this.foods,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final List<FoodItem> foods;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    if (foods.isEmpty) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: Text('No foods match', style: context.type.body),
+      );
+    }
+    return ListView(
+      children: [
+        for (final food in foods)
+          FoodResultTile(
+            food: food,
+            selected: food.id == selectedId,
+            onTap: () => onSelect(food.id),
+          ),
+      ],
+    );
+  }
+}
+
+class _IconAction extends StatelessWidget {
+  const _IconAction({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: Ink(
+        width: AppSize.touch,
+        height: AppSize.touch,
+        decoration: BoxDecoration(
+          color: colors.muted,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: colors.border),
+        ),
+        child: Icon(icon, size: AppSize.icon, color: colors.foreground),
+      ),
+    );
+  }
+}

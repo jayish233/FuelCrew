@@ -1,0 +1,56 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fuelcrew/services/nutrition_calculator.dart';
+
+void main() {
+  test('Mifflin-St Jeor male moderate cut', () {
+    final targets = calculateTargets(
+      const NutritionInput(
+        sex: Sex.male,
+        ageYears: 30,
+        heightCm: 180,
+        weightKg: 80,
+        activity: ActivityLevel.moderate,
+        goal: Goal.lose,
+      ),
+    );
+
+    expect(targets.bmr, 1780);
+    expect(targets.tdee, 2759);
+    expect(targets.kcal, 2259);
+    expect(targets.proteinG, 144);
+    expect(targets.fatG, 63);
+    expect(targets.carbsG, 279);
+    expect(targets.belowBmr, isFalse);
+  });
+
+  test('female BMR uses the -161 constant', () {
+    final targets = calculateTargets(
+      const NutritionInput(
+        sex: Sex.female,
+        ageYears: 30,
+        heightCm: 165,
+        weightKg: 60,
+        activity: ActivityLevel.sedentary,
+        goal: Goal.maintain,
+      ),
+    );
+
+    expect(targets.bmr, closeTo(1320.25, 0.001));
+    expect(targets.kcal, 1584);
+  });
+
+  test('serving scale matches the paneer preview', () {
+    final amount = amountForGrams(
+      grams: 150,
+      kcalPer100g: 260,
+      proteinPer100g: 14,
+      carbsPer100g: 5,
+      fatPer100g: 18,
+    );
+
+    expect(amount.kcal, 390);
+    expect(amount.proteinG, 21);
+    expect(amount.carbsG, 7.5);
+    expect(amount.fatG, 27);
+  });
+}

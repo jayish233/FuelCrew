@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:fuelcrew/app/theme/tokens.dart';
+import 'package:fuelcrew/core/format.dart';
+import 'package:fuelcrew/core/theme_context.dart';
+import 'package:fuelcrew/core/widgets/app_badge.dart';
+import 'package:fuelcrew/features/food/domain/food_item.dart';
+
+class FoodResultTile extends StatelessWidget {
+  const FoodResultTile({
+    required this.food,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final FoodItem food;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s8),
+      child: Material(
+        color: colors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: selected ? colors.accent : colors.border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(food.name, style: context.type.h2),
+                      const SizedBox(height: AppSpace.s8),
+                      if (selected)
+                        _MacroBadges(food: food)
+                      else
+                        Text(food.subtitle ?? '', style: context.type.small),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatCount(food.kcalPer100g),
+                      style: context.type.monoLarge,
+                    ),
+                    if (selected)
+                      Text('kcal / 100 g', style: context.type.small),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MacroBadges extends StatelessWidget {
+  const _MacroBadges({required this.food});
+
+  final FoodItem food;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Wrap(
+      spacing: AppSpace.s4,
+      children: [
+        AppBadge(
+          label: 'P ${formatMacro(food.proteinPer100g)}g',
+          color: colors.protein,
+        ),
+        AppBadge(
+          label: 'C ${formatMacro(food.carbsPer100g)}g',
+          color: colors.carbs,
+        ),
+        AppBadge(
+          label: 'F ${formatMacro(food.fatPer100g)}g',
+          color: colors.fat,
+        ),
+      ],
+    );
+  }
+}

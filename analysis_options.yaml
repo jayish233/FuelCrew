@@ -1,0 +1,23 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - linux/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    # UI copy and layout read better without a forced 80-column wrap, and
+    # dartdoc on every widget is not part of this app's style.
+    lines_longer_than_80_chars: false
+    public_member_api_docs: false
+    # Freezed requires `factory ClassName`. Dart 3.13's unnamed `new`
+    # constructor style fights that generator, so keep the classic form.
+    unnecessary_type_name_in_constructor: false
+    unnecessary_const_in_enum_constructor: false
+    # Riverpod notifiers expose methods, not setters.
+    use_setters_to_change_properties: false

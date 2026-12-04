@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:fuelcrew/app/theme/tokens.dart';
+import 'package:fuelcrew/core/theme_context.dart';
+
+class AppInput extends StatelessWidget {
+  const AppInput({
+    required this.controller,
+    required this.hint,
+    this.onChanged,
+    this.prefix,
+    this.keyboardType,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+  final Widget? prefix;
+  final TextInputType? keyboardType;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppRadius.sm);
+    return SizedBox(
+      height: AppSize.touch,
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        keyboardType: keyboardType,
+        style: context.type.body.copyWith(color: colors.foreground),
+        cursorColor: colors.accent,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: hint,
+          hintStyle: context.type.body.copyWith(color: colors.mutedForeground),
+          prefixIcon: prefix,
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: AppSize.touch,
+            minHeight: AppSize.touch,
+          ),
+          filled: true,
+          fillColor: colors.muted,
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: colors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(
+              color: colors.accent.withValues(alpha: 0.4),
+              width: 2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

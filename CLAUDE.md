@@ -1,0 +1,215 @@
+# CLAUDE.md — FuelCrew
+
+Private calorie & macro tracker for a friend group. Flutter (Android + iOS, both at launch) + Supabase. v1 logging: search, barcode, AI photo scan (Gemini via Edge Function).
+Read these before any change: `PRD.md` (what), `architecture.md` (how), `design.md` (look & feel).
+
+## Commands
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # freezed / riverpod / drift codegen
+flutter analyze
+flutter test
+flutter run --dart-define-from-file=.env.json
+supabase start                    # local backend (Docker)
+supabase db reset                 # apply migrations + seed
+supabase migration new <name>
+supabase functions serve
+```
+
+## Stack rules
+- State: **Riverpod** with `@riverpod` codegen. No `setState` outside tiny local UI state. No Provider/Bloc/GetX.
+- Routing: **go_router** only, routes defined in `lib/app/router.dart`.
+- Models: **freezed** + `json_serializable`. Never hand-write `copyWith`/`==`.
+- Backend access only through repositories in `features/*/data/`. Widgets never call `Supabase.instance` directly.
+- Local persistence: **drift**. Every write to `food_logs` must carry a `client_id` (UUID v4) for idempotent sync.
+- Nutrition math lives only in `services/nutrition_calculator.dart` and must be unit-tested.
+
+## Folder layout
+Feature-first: `lib/features/<feature>/{data,domain,presentation}`. Shared UI kit in `lib/core/widgets/` (shadcn-style: `AppButton`, `AppCard`, `AppInput`, `AppBadge`, `MacroBar`, `CalorieRing`, `AppTabs`).
+
+## Design rules (see design.md)
+- Use tokens from `lib/app/theme/tokens.dart` — **never hard-code colors, radii or font sizes** in widgets.
+- Dark-first, zinc neutrals, 1 px borders, no drop shadows. Lime `accent` only for progress + primary log action.
+- Over-goal = `warning` (amber), never red. Red only for destructive actions.
+- Numbers use Geist Mono with tabular figures.
+- Icons: Lucide only.
+- Min touch target 44 px; animations must respect `MediaQuery.disableAnimations`.
+
+## Database rules
+- All schema changes via `supabase/migrations/*.sql` — never edit the remote DB by hand.
+- Every new table **must** enable RLS and ship policies in the same migration.
+- Crew sharing default is `share_mode = 'full'`: crewmates can read each other's `food_logs` and meal photos. Respect `summary` for users who switch.
+- Snapshot kcal/macros into `food_logs` at log time.
+- Secrets (`GEMINI_API_KEY`, FCM) only in Edge Function env via `supabase secrets set`. The app ships only the anon key. Never commit keys; never put them in `.env.json`.
+- Gemini model comes from env `GEMINI_MODEL`; don't hard-code a model ID.
+- AI scan results are never auto-logged — always show the editable review sheet.
+
+## Product guardrails
+- Leaderboards rank **consistency**, never lowest calories or most weight lost.
+- Warn (gently) if a user's intake is below BMR for 3+ days; never celebrate it.
+- No analytics/tracking SDKs.
+
+## Code style
+- `flutter_lints` + `very_good_analysis`; zero analyzer warnings before commit.
+- Small widgets (< 150 lines); extract when larger.
+- Async errors surface as a `Result`/`AsyncValue` error state, shown with a toast — never silently swallowed.
+- Write tests alongside features: unit for logic, widget for screens.
+
+## Workflow for Claude
+1. Read the relevant section of PRD/architecture/design first.
+2. Do **one** numbered step from "Backend steps" below, then stop. Do not start the next step in the same session.
+3. Propose a short plan before editing anything that touches more than 3 files.
+4. Run `flutter analyze` and `flutter test` before saying a step is done. For schema steps, also run `supabase db reset` when Docker is available.
+5. Update these docs if behavior or schema changes. At the end of the step, check that step's box and write one line under it saying what landed.
+
+## Frontend status (Cursor, 4 Dec 2026)
+
+The Flutter UI is in place and runs on **in-memory fixtures**. There is no Supabase client, Drift database, Edge Function, or `.env.json`. Launch with:
+
+```bash
+flutter run
+```
+
+Do not pass `--dart-define-from-file` until Auth and the project URL exist. The app opens on **Today** (Jayish, 12-day streak, 780 kcal left, the PDF meal list). Sign-in is not a gate.
+
+Screens, all on the design tokens in `lib/app/theme/`:
+
+| Route | Screen |
+|---|---|
+| `/today` | Today: ring, macros, water, meals. FAB and meal actions open the add-food sheet. |
+| `/progress` | Week / Month / All charts from fixture series. |
+| `/crew` | Gym Bros, invite `K7Q2XP`, consistency ranks, nudge toast. |
+| `/profile` | Targets, theme, privacy toggle, replay onboarding. Sign-out and delete only toast. |
+| `/onboarding` | Five steps. Targets come from `services/nutrition_calculator.dart` and update the profile. |
+| `/sign-in` | Google + magic link layout. Both call `AuthRepository` and toast the failure. |
+| `/scan` | Editable AI review. "Log all to Dinner" writes `source: ai_scan` logs. Never auto-logs. |
+
+Shared widgets live in `lib/core/widgets/`. Icons are `lucide_icons_flutter` (the older `lucide_icons` package subclasses `IconData`, which is final on this Flutter SDK).
+
+## Backend steps (Claude Code)
+
+Do these in order. **One step per session.** When the step's "Done when" checks pass, stop and tell Jayish what is ready to try. Leave every later step untouched.
+
+Rules for every step:
+
+- Keep the existing screens and widgets. Swap the fixture inside the repository provider named in that step.
+- Widgets never call `Supabase.instance`. Repositories return `Result` from `lib/core/result.dart`.
+- Domain models stay the freezed types in `lib/features/*/domain/`. Add fields there if the table needs them, then run codegen.
+- `FoodLog.clientId` is a UUID v4 from `lib/core/ids.dart`. Every `food_logs` write upserts on that id.
+- Schema changes go in a new file under `supabase/migrations/`. Enable RLS and add policies in that same file.
+- Secrets stay in Edge Function env. The app only receives `SUPABASE_URL` and `SUPABASE_ANON_KEY` through `.env.json`, which is gitignored.
+
+### Step 1 — Supabase project shell
+
+- [x] Add `supabase/config.toml` via the CLI. Add `supabase_flutter` and `lib/app/env.dart`.
+- [x] Initialize the client in `main.dart` only when both defines are present. If they are missing, keep booting on fixtures so `flutter run` still works.
+- [x] Add `.env.json.example` with empty `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not commit a real `.env.json`.
+
+Landed (4 Dec 2026): `supabase init` config, `supabase_flutter ^2.18.3`, `Env.hasSupabase` gate in `main.dart` (passes the anon key as `publishableKey`, the SDK's new name), `.env.json` added to `.gitignore`.
+
+Done when: `flutter analyze` and `flutter test` pass, and `flutter run` still opens Today with the fixture day.
+
+Do not add tables, auth screens, or Drift yet.
+
+### Step 2 — Profiles table
+
+- [ ] One migration: `profiles` as in `architecture.md` §4, plus the auth trigger that inserts a row on signup. RLS: read own row and crewmates later can wait; for this step, read/write own row only.
+- [ ] Leave the app on `FixtureProfileRepository`.
+
+Done when: `supabase db reset` applies the migration, and a SQL check shows RLS is on.
+
+Do not build crews, foods, or logs yet.
+
+### Step 3 — Auth
+
+- [ ] Implement `AuthRepository` in `lib/features/auth/data/auth_repository.dart` with Google and email magic link. Keep the provider name `authRepositoryProvider`.
+- [ ] In `lib/app/router.dart`, send signed-out users to `/sign-in` and signed-in users with no body stats to `/onboarding`.
+- [ ] `Failure` messages still surface through the existing toast on `SignInScreen`.
+
+Done when: a magic-link or Google sign-in on the local project reaches onboarding, and sign-out returns to `/sign-in`.
+
+Do not persist profile edits to Postgres yet.
+
+### Step 4 — Profile read and write
+
+- [ ] Replace `FixtureProfileRepository` behind `profileRepositoryProvider`.
+- [ ] Onboarding "Start logging" upserts the profile targets. The privacy toggle writes `share_mode`.
+- [ ] Delete account calls a SQL function that removes the user's rows and the auth user. Sign-out uses the Supabase session.
+
+Done when: finishing onboarding survives an app restart, and Profile shows the saved targets.
+
+### Step 5 — Foods table and search
+
+- [ ] Migration: `foods` (including the generated `search` column) and RLS from `architecture.md` §5. Seed `supabase/seed/indian_foods.sql` with a first batch of Indian staples, including the fixture foods the Today screen already names.
+- [ ] `foodRepositoryProvider` searches Supabase full-text. Recents and favorites can stay local until Step 6.
+- [ ] The add-food sheet stays as it is. It already calls `FoodRepository.search`.
+
+Done when: clearing the search box lists seeded foods, and typing "paneer" filters them.
+
+Do not call Open Food Facts or the barcode scanner yet.
+
+### Step 6 — Logging, water, and offline sync
+
+- [ ] Migration: `food_logs`, `water_logs`, `favorites`. Snapshot kcal and macros on the log row. Unique `client_id`.
+- [ ] Add Drift for those tables and a sync queue in `lib/services/sync_queue.dart`. Writes go to Drift first with a `client_id`, then upsert to Supabase.
+- [ ] Replace `FixtureTodayRepository` behind `todayRepositoryProvider`. Water glasses write `water_logs`.
+- [ ] Today still computes the ring from the logs it is given. Do not move nutrition math out of `nutrition_calculator.dart`.
+
+Done when: adding paneer bhurji updates Today immediately, the row is still there after restart, and airplane mode queues the upsert until the network returns.
+
+### Step 7 — Open Food Facts and barcode
+
+- [ ] Search falls through to Open Food Facts when Supabase returns fewer than 5 hits. A tapped result is inserted into `foods` with `source = 'off'`.
+- [ ] The scan icon on the add-food sheet opens `mobile_scanner`, looks up `foods` by barcode, then Open Food Facts, then caches the product.
+- [ ] The AI review route stays on fixtures until Step 8. Point the barcode action at the scanner, and leave the lightning bolt as quick-add.
+
+Done when: a known barcode resolves to a food and the next scan of that code hits the local `foods` row.
+
+### Step 8 — AI photo scan
+
+- [ ] Edge Function `supabase/functions/scan-food`: verify the JWT, enforce 30 scans/user/day in `scan_usage`, call Gemini with `GEMINI_MODEL`, return the JSON list from `architecture.md` §6.
+- [ ] The app compresses the photo, posts it to that function, and fills the existing review sheet. Logging still happens only from "Log all to Dinner", with `source = 'ai_scan'`.
+- [ ] Store the photo only if the user attaches it. Path `uid/…` in the `meal-photos` bucket, with the RLS from `architecture.md` §5.
+
+Done when: a plate photo produces editable rows, a denied over-limit scan shows an error toast, and nothing is logged before the button press.
+
+### Step 9 — Crew, invite code, and sharing
+
+- [ ] Migration: `crews`, `crew_members`, and `join_crew(code)` as a security-definer RPC. RLS so a member reads crewmates.
+- [ ] Extend food-log and meal-photo policies: crewmates can read when `share_mode = 'full'`. `summary` exposes no meal rows.
+- [ ] Replace `FixtureCrewRepository` behind `crewRepositoryProvider` for the crew name, code, and member list. Copying the code can stay on-device.
+- [ ] Nudge and the activity feed stay as toasts and fixtures until Step 10 and Step 11.
+
+Done when: a second account joins with the 6-character code and sees the crew, and a `summary` user does not leak meal lines.
+
+### Step 10 — Daily summaries and the leaderboard
+
+- [ ] Migration: `daily_summaries`, maintained by a trigger on `food_logs`. Rank by days logged and goals hit, never by lowest calories or weight lost.
+- [ ] Crew screen reads that ranking through `crewRepositoryProvider`.
+- [ ] If intake is under BMR for 3 or more days, show the existing warning style (amber, not red). Do not celebrate it.
+
+Done when: the Crew order matches consistency scores from real logs, and a low-intake streak shows the gentle warning.
+
+### Step 11 — Nudges
+
+- [ ] Migration: `nudges`. Edge Function `send-nudge` checks the 1-per-friend-per-day limit and sends FCM.
+- [ ] The existing Nudge button calls that function. The activity row can be written from the same insert.
+
+Done when: the second nudge to the same person on the same day returns a `Failure` and the toast explains the limit.
+
+### Step 12 — Progress
+
+- [ ] Migration: `weight_logs`.
+- [ ] Replace `FixtureProgressRepository` behind `progressRepositoryProvider` with weight, weekly calories, protein, and adherence (±10% of the calorie goal) from `daily_summaries`.
+- [ ] Week, Month, and All keep using the existing `ProgressRange` control.
+
+Done when: logging a weight and a day of food changes the Progress charts after restart.
+
+### Step 13 — Reminders
+
+- [ ] Schedule local meal reminders from Profile. Store the FCM token on `profiles.fcm_token`.
+- [ ] Remote nudge delivery uses the token from Step 11. Skip this step if the Apple or Firebase project is not available, and say so.
+
+Done when: a signed-in device receives a test nudge, or the step is explicitly skipped with the missing credential named.
+
+After Step 13 the fixture repositories should be gone. Product guardrails stay: consistency leaderboard, over-goal uses `warning`, AI results stay editable, no analytics SDK.

@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fuelcrew/app/theme/tokens.dart';
+import 'package:fuelcrew/core/format.dart';
+import 'package:fuelcrew/core/theme_context.dart';
+import 'package:fuelcrew/core/widgets/app_card.dart';
+import 'package:fuelcrew/core/widgets/app_toast.dart';
+import 'package:fuelcrew/features/food/presentation/show_add_food_sheet.dart';
+import 'package:fuelcrew/features/profile/presentation/profile_controller.dart';
+import 'package:fuelcrew/features/today/domain/food_log.dart';
+import 'package:fuelcrew/features/today/domain/today_data.dart';
+import 'package:fuelcrew/features/today/presentation/meal_section.dart';
+import 'package:fuelcrew/features/today/presentation/today_controller.dart';
+import 'package:fuelcrew/features/today/presentation/today_summary.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+class TodayScreen extends ConsumerWidget {
+  const TodayScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayControllerProvider);
+    final profile = ref.watch(profileControllerProvider);
+    final snacks = today.logsFor(MealType.snacks);
+    final dinner = today.logsFor(MealType.dinner);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        AppSpace.s16,
+        AppSpace.screen,
+        120,
+      ),
+      children: [
+        Text(formatDayLabel(today.date), style: context.type.caption),
+        const SizedBox(height: AppSpace.s4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Hey, ${profile.displayName}',
+                style: context.type.h1,
+              ),
+            ),
+            _StreakChip(days: today.streakDays),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s16),
+        TodaySummary(today: today, profile: profile),
+        const SizedBox(height: AppSpace.s12),
+        _WaterRow(today: today),
+        const SizedBox(height: AppSpace.s12),
+        MealSection(
+          meal: MealType.breakfast,
+          logs: today.logsFor(MealType.breakfast),
+          onAdd: () => showAddFoodSheet(context, MealType.breakfast),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        MealSection(
+          meal: MealType.lunch,
+          logs: today.logsFor(MealType.lunch),
+          onAdd: () => showAddFoodSheet(context, MealType.lunch),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        if (snacks.isEmpty && dinner.isEmpty)
+          EmptyMealsRow(onAdd: () => showAddFoodSheet(context, MealType.snacks))
+        else ...[
+          MealSection(
+            meal: MealType.snacks,
+            logs: snacks,
+            onAdd: () => showAddFoodSheet(context, MealType.snacks),
+          ),
+          const SizedBox(height: AppSpace.s12),
+          MealSection(
+            meal: MealType.dinner,
+            logs: dinner,
+            onAdd: () => showAddFoodSheet(context, MealType.dinner),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StreakChip extends StatelessWidget {
+  const _StreakChip({required this.days});
+
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.muted,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.s12,
+          vertical: AppSpace.s8,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.flame, size: AppSize.icon, color: colors.accent),
+            const SizedBox(width: AppSpace.s8),
+            Text(
+              '$days day streak',
+              style: context.type.small.copyWith(color: colors.foreground),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WaterRow extends ConsumerWidget {
+  const _WaterRow({required this.today});
+
+  final TodayData today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    return AppCard(
+      child: Row(
+        children: [
+          Icon(LucideIcons.droplet, color: colors.protein, size: AppSize.icon),
+          const SizedBox(width: AppSpace.s12),
+          Expanded(
+            child: Text(
+              'Water  ${today.waterGlasses} / ${today.waterGoal} glasses',
+              style: context.type.body,
+            ),
+          ),
+          _PlusButton(
+            onPressed: () {
+              if (today.waterGlasses >= today.waterGoal) {
+                showAppToast(context, 'Water goal hit');
+                return;
+              }
+              ref.read(todayControllerProvider.notifier).addGlass();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlusButton extends StatelessWidget {
+  const _PlusButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Ink(
+        width: AppSize.touch,
+        height: AppSize.touch,
+        decoration: BoxDecoration(
+          color: colors.muted,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: colors.border),
+        ),
+        child: Icon(
+          LucideIcons.plus,
+          size: AppSize.icon,
+          color: colors.foreground,
+        ),
+      ),
+    );
+  }
+}
