@@ -76,9 +76,9 @@ Screens, all on the design tokens in `lib/app/theme/`:
 
 | Route | Screen |
 |---|---|
-| `/today` | Today: ring, macros, water, meals. FAB and meal actions open the add-food sheet. With `.env.json`: the real day from Drift, synced to Supabase. |
+| `/today` | Today: ring, macros, water, meals. FAB and meal actions open the add-food sheet. With `.env.json`: the real day from Drift, synced to Supabase. An amber note appears after 3 logged days under BMR. |
 | `/progress` | Week / Month / All charts from fixture series. |
-| `/crew` | Gym Bros, invite `K7Q2XP`, consistency ranks, nudge toast. |
+| `/crew` | Gym Bros, invite `K7Q2XP`, consistency ranks, nudge toast. With `.env.json`: the real crew from Supabase ranked by weekly consistency (pull to refresh), Nudge for crewmates who haven't logged today (1/day), activity = recent crew nudges; users without one see Create crew / Join with code. |
 | `/profile` | Targets, theme, privacy toggle, replay onboarding, sign-out, delete account (Supabase when `.env.json` is set; fixtures otherwise). |
 | `/onboarding` | Five steps. Targets come from `services/nutrition_calculator.dart` and update the profile. |
 | `/sign-in` | Google + magic link layout. Both call `AuthRepository` and toast the failure. |
@@ -190,26 +190,34 @@ Done when: a plate photo produces editable rows, a denied over-limit scan shows 
 
 ### Step 9 — Crew, invite code, and sharing
 
-- [ ] Migration: `crews`, `crew_members`, and `join_crew(code)` as a security-definer RPC. RLS so a member reads crewmates.
-- [ ] Extend food-log and meal-photo policies: crewmates can read when `share_mode = 'full'`. `summary` exposes no meal rows.
-- [ ] Add the `foods.crew_id` FK to `crews` and extend the `foods` read policy so crewmates see each other's custom foods.
-- [ ] Replace `FixtureCrewRepository` behind `crewRepositoryProvider` for the crew name, code, and member list. Copying the code can stay on-device.
-- [ ] Nudge and the activity feed stay as toasts and fixtures until Step 10 and Step 11.
+- [x] Migration: `crews`, `crew_members`, and `join_crew(code)` as a security-definer RPC. RLS so a member reads crewmates.
+- [x] Any signed-in user can create a crew: `create_crew(name)` security-definer RPC makes the caller the owner and returns a fresh 6-character code. No admin allowlist and no member cap. One crew per user still holds, so creating or joining fails while the caller is already in one.
+- [x] Crew screen gets a no-crew state with "Create crew" (name) and "Join with code" on the existing UI kit. Failures toast.
+- [x] Extend food-log and meal-photo policies: crewmates can read when `share_mode = 'full'`. `summary` exposes no meal rows.
+- [x] Add the `foods.crew_id` FK to `crews` and extend the `foods` read policy so crewmates see each other's custom foods.
+- [x] Replace `FixtureCrewRepository` behind `crewRepositoryProvider` for the crew name, code, and member list. Copying the code can stay on-device.
+- [x] Nudge and the activity feed stay as toasts and fixtures until Step 10 and Step 11.
 
-Done when: a second account joins with the 6-character code and sees the crew, and a `summary` user does not leak meal lines.
+Landed (4 Dec 2026): migration `20261204141157_crews.sql`. `crews`/`crew_members` (`unique(user_id)` = one crew per user; members cascade from `auth.users`, `crews.owner_id` is set null so the crew outlives its creator). No insert/update policies: rows change only through `create_crew(name)` (trimmed, 1–40 chars, caller becomes `owner`) and `join_crew(code)` (case- and space-insensitive), both refusing with "You are already in a crew". Codes are 6 chars from `A–Z2–9` minus I/O, drawn from `gen_random_bytes`. RLS helpers `my_crew_id()`, `is_crewmate(uid)`, `can_see_meals(uid)` (crewmate + `share_mode = 'full'`). Crewmates read profiles, plus `food_logs`, `water_logs`, `weight_logs` and `meal-photos` only when the owner shares in full. Custom foods are visible via `is_crewmate(created_by)` (covers foods made before joining); `foods.crew_id` has its FK but stays unused. App: async `CrewRepository` (`load` → null when no crew, `createCrew`, `joinCrew`), `SupabaseCrewRepository`, `CrewController` (reloads on sign-in/out), `CrewSetup` no-crew card, `initialsOf()`. Members rank by join order with no score until Step 10, and the activity feed is still the fixture list. Verified with 28 API checks as four real users (create, join, refusals, outsider isolation, `summary` hides meals and photos, owner account deletion keeps the crew) and the Dart repository against the local stack. Known gaps: crewmates can read every `profiles` column (move `fcm_token` out in Step 13); `join_crew` has no attempt limit; no leave or switch crew.
+
+Done when: any fresh account can create its own crew, a second account joins with the 6-character code and sees the crew, and a `summary` user does not leak meal lines.
 
 ### Step 10 — Daily summaries and the leaderboard
 
-- [ ] Migration: `daily_summaries`, maintained by a trigger on `food_logs`. Rank by days logged and goals hit, never by lowest calories or weight lost.
-- [ ] Crew screen reads that ranking through `crewRepositoryProvider`.
-- [ ] If intake is under BMR for 3 or more days, show the existing warning style (amber, not red). Do not celebrate it.
+- [x] Migration: `daily_summaries`, maintained by a trigger on `food_logs`. Rank by days logged and goals hit, never by lowest calories or weight lost.
+- [x] Crew screen reads that ranking through `crewRepositoryProvider`.
+- [x] If intake is under BMR for 3 or more days, show the existing warning style (amber, not red). Do not celebrate it.
+
+Landed (4 Dec 2026): migration `20261204142407_daily_summaries.sql`: one row per user-day with logs (kcal, protein, distinct meals, `hit_kcal` = within ±10 % of `kcal_target` so eating less never counts, `hit_protein` = reached target), kept by an after-row trigger on `food_logs` (insert/update/delete, moved days recompute both), backfilled, read-only to own + crewmates whatever `share_mode`. `crew/domain/consistency.dart`: score = (days logged + kcal hits + protein hits) / 21 over the last 7 days including today; ties → more days logged → join order. `SupabaseCrewRepository.load` ranks with it; pull-to-refresh reloads the board (no Realtime yet). BMR warning: `bmrFor()` / `underBmrStreak()` in `nutrition_calculator.dart`, `UserProfile.bmr` (from sex, birth year, height, latest weight), `TodayData.recentDaysKcal` from Drift (3 finished days before today), amber `LowIntakeNote` on Today only when all 3 were logged and under BMR. Verified: 15 API checks on the trigger/RLS (incl. account deletion with logs) and a live 3-person board through the Dart repository (5 days on target outranks 6 days well under). Gaps: target edits do not rewrite past `hit_*` flags; the board only counts synced logs; streaks are not on the board yet.
 
 Done when: the Crew order matches consistency scores from real logs, and a low-intake streak shows the gentle warning.
 
 ### Step 11 — Nudges
 
-- [ ] Migration: `nudges`. Edge Function `send-nudge` checks the 1-per-friend-per-day limit and sends FCM.
-- [ ] The existing Nudge button calls that function. The activity row can be written from the same insert.
+- [x] Migration: `nudges`. Edge Function `send-nudge` checks the 1-per-friend-per-day limit and sends FCM.
+- [x] The existing Nudge button calls that function. The activity row can be written from the same insert.
+
+Landed (4 Dec 2026): migration `20261204143129_nudges.sql`: `nudges` with `unique(from_user, to_user, nudge_day)` (IST day via `scan_day()`), so the database enforces 1 per friend per day; readable by sender, recipient and their crew; no write policies. `send_nudge(to)` (security definer, `authenticated`) checks crewmate/self and raises `PT400/401/403/429`, which `send-nudge` passes through as HTTP status + `{error}`. The function calls it with the caller's JWT, then pushes via FCM HTTP v1 only when `FCM_SERVICE_ACCOUNT` (service-account JSON, `supabase secrets set`) is set and the recipient has `profiles.fcm_token`; returns `{delivered}`. A failed push keeps the nudge. Pure helpers in `nudge.ts` (meal-by-IST-hour copy, RS256 JWT) with `deno test` (sign + verify with a generated key). App: `CrewRepository.nudge`, `CrewController.nudge` toasts "Nudged X" or the limit reason, Nudge shows for crewmates with no `daily_summaries` row today, the activity feed lists the last 7 days of crew nudges (`relativeTime()`). Verified: 14 checks through the served function (401/400/403/429, both directions, crew-only reads, no direct insert) and the Dart repository live. Not verified: a real FCM delivery (no Firebase project yet; Step 13). Feed has nudges only, no goal highlights yet.
 
 Done when: the second nudge to the same person on the same day returns a `Failure` and the toast explains the limit.
 

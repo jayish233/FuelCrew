@@ -53,4 +53,43 @@ void main() {
     expect(amount.carbsG, 7.5);
     expect(amount.fatG, 27);
   });
+
+  test('bmrFor matches the targets BMR', () {
+    const input = NutritionInput(
+      sex: Sex.male,
+      ageYears: 25,
+      heightCm: 175,
+      weightKg: 74.6,
+      activity: ActivityLevel.light,
+      goal: Goal.lose,
+    );
+    expect(
+      bmrFor(sex: Sex.male, ageYears: 25, heightCm: 175, weightKg: 74.6),
+      calculateTargets(input).bmr,
+    );
+    expect(
+      bmrFor(sex: Sex.female, ageYears: 30, heightCm: 162, weightKg: 58.5),
+      closeTo(1286.5, 0.01),
+    );
+  });
+
+  group('underBmrStreak', () {
+    const bmr = 1700.0;
+    test('three logged days under BMR warns', () {
+      expect(underBmrStreak([1200, 1500, 1699], bmr), isTrue);
+    });
+    test('an unlogged day breaks it', () {
+      expect(underBmrStreak([1200, null, 1100], bmr), isFalse);
+    });
+    test('one day at or over BMR breaks it', () {
+      expect(underBmrStreak([1200, 1700, 1100], bmr), isFalse);
+    });
+    test('fewer than three days never warns', () {
+      expect(underBmrStreak([1200, 1100], bmr), isFalse);
+      expect(underBmrStreak([], bmr), isFalse);
+    });
+    test('only the last three days count', () {
+      expect(underBmrStreak([1200, 1100, 1000, 2500], bmr), isTrue);
+    });
+  });
 }

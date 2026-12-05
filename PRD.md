@@ -8,7 +8,7 @@
 | Status | Draft v0.2 (decisions locked 4 Dec 2026) |
 | Platforms | Android + iOS at launch (Flutter) |
 | Backend | Supabase (Auth, Postgres, Storage, Edge Functions) |
-| Audience | Me + friends (≈ 3–15 people), invite-only |
+| Audience | Open sign-up (Google or email). Anyone can create a crew and invite friends by code |
 | Cost target | ₹0 / month (Supabase free tier) |
 
 ---
@@ -41,7 +41,7 @@ We're a group of friends training together. Paid trackers (MyFitnessPal, Healthi
 | Persona | Need |
 |---|---|
 | **The Logger** (most of us) | Wants to hit a protein target and stay in a deficit/surplus without thinking hard. |
-| **The Admin** (me) | Creates the crew, invites friends, adds missing foods, fixes bad data. |
+| **The Crew Owner** (anyone) | Creates a crew, shares the invite code, adds missing foods. |
 | **The Lurker** | Logs inconsistently; needs a streak + friendly nudge to keep going. |
 
 ## 4. Scope — MVP (v1)
@@ -70,9 +70,9 @@ We're a group of friends training together. Paid trackers (MyFitnessPal, Healthi
   - Photo is processed and not stored unless the user chooses to attach it to the log.
 
 ### 4.4 Crew (social)
-- One crew per user in v1; join by **6-char invite code** or link.
+- Any signed-in user can **create a crew** (becoming its owner) or join one by **6-char invite code** or link. No member cap. One crew per user in v1.
 - Crew feed of highlights: "Arjun hit his protein goal 💪", "Riya logged all meals 5 days in a row".
-- **Leaderboard (weekly)**: ranked by **consistency score** (days logged + goals hit), *not* by weight or calories, to keep it healthy.
+- **Leaderboard (weekly)**: ranked by **consistency score** (days logged + goals hit), *not* by weight or calories, to keep it healthy. Score = (days logged + days within ±10 % of the calorie goal + days at the protein goal) / 21 over the last 7 days.
 - Streaks: consecutive days with ≥ 2 meals logged.
 - Nudge: tap a friend → push "Log your lunch 👀" (rate-limited to 1/friend/day).
 - **Full food logs are shared with the crew by default** — tap a friend to see their day (meals, macros, AI-scan photos if attached). A per-user toggle can switch to *summary only*.

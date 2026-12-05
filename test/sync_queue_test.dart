@@ -40,15 +40,20 @@ final class _FakeServer implements SyncUploader {
   }
 }
 
-FoodLog _log(String clientId, {String label = 'Paneer bhurji'}) => FoodLog(
+FoodLog _log(
+  String clientId, {
+  String label = 'Paneer bhurji',
+  DateTime? date,
+  double kcal = 390,
+}) => FoodLog(
   id: clientId,
   clientId: clientId,
-  logDate: DateTime(2026, 12, 4),
+  logDate: date ?? DateTime(2026, 12, 4),
   meal: MealType.lunch,
   label: label,
   servingLabel: '150 g',
   grams: 150,
-  kcal: 390,
+  kcal: kcal,
   proteinG: 21,
   carbsG: 7.5,
   fatG: 30,
@@ -205,5 +210,22 @@ void main() {
     test('nothing logged', () {
       expect(streakDays({}, today), 0);
     });
+  });
+
+  test('recent day totals start yesterday; unlogged days are null', () async {
+    await repo.addLogs([
+      _log('d1a', date: DateTime(2026, 12), kcal: 600),
+      _log('d1b', date: DateTime(2026, 12), kcal: 400),
+      _log('d3', date: DateTime(2026, 12, 3), kcal: 1200),
+      _log('today', kcal: 900), // today is still in progress: not counted
+      _log('nov', date: DateTime(2026, 11, 30), kcal: 50), // outside the window
+    ]);
+    uid = 'user-b';
+    await repo.addLogs([_log('b2', date: DateTime(2026, 12, 2), kcal: 999)]);
+    uid = 'user-a';
+
+    final day = await repo.watchDay(DateTime(2026, 12, 4)).first;
+
+    expect(day.recentDaysKcal, [1200, null, 1000]);
   });
 }

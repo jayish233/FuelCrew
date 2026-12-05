@@ -8,17 +8,13 @@ part of 'crew_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with crew queries and nudges.
 
 @ProviderFor(crewRepository)
 final crewRepositoryProvider = CrewRepositoryProvider._();
 
-/// Fixture seam. Claude Code replaces this body with crew queries and nudges.
-
 final class CrewRepositoryProvider
     extends $FunctionalProvider<CrewRepository, CrewRepository, CrewRepository>
     with $Provider<CrewRepository> {
-  /// Fixture seam. Claude Code replaces this body with crew queries and nudges.
   CrewRepositoryProvider._()
     : super(
         from: null,
@@ -52,4 +48,4 @@ final class CrewRepositoryProvider
   }
 }
 
-String _$crewRepositoryHash() => r'f5d2ea00738be76e24d70aeadc25095f8ad4167d';
+String _$crewRepositoryHash() => r'379815a4c89e03077393488eb93835fff1f5024b';

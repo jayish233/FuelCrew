@@ -38,6 +38,7 @@ final class FixtureProfileRepository implements ProfileRepository {
         weightKg: 74.6,
         heightCm: 175,
         goal: 'lose',
+        bmr: 1702,
       ),
     );
   }
@@ -70,7 +71,7 @@ final class SupabaseProfileRepository implements ProfileRepository {
         .from('profiles')
         .select(
           'display_name, kcal_target, protein_g, carbs_g, fat_g, '
-          'share_mode, height_cm, goal, unit_system',
+          'share_mode, height_cm, goal, unit_system, sex, birth_year',
         )
         .eq('id', uid)
         .single();
@@ -82,6 +83,10 @@ final class SupabaseProfileRepository implements ProfileRepository {
         .limit(1)
         .maybeSingle();
     // Columns are null until onboarding; the router keeps those users there.
+    final weightKg = (weight?['weight_kg'] as num?)?.toDouble() ?? 0;
+    final sex = Sex.values.asNameMap()[row['sex']];
+    final birthYear = row['birth_year'] as int?;
+    final heightCm = row['height_cm'] as num?;
     return UserProfile(
       displayName: row['display_name'] as String? ?? '',
       kcalTarget: row['kcal_target'] as int? ?? 0,
@@ -89,10 +94,18 @@ final class SupabaseProfileRepository implements ProfileRepository {
       carbsG: row['carbs_g'] as int? ?? 0,
       fatG: row['fat_g'] as int? ?? 0,
       shareMode: row['share_mode'] as String? ?? 'full',
-      weightKg: (weight?['weight_kg'] as num?)?.toDouble() ?? 0,
-      heightCm: (row['height_cm'] as num?)?.round() ?? 0,
+      weightKg: weightKg,
+      heightCm: heightCm?.round() ?? 0,
       goal: row['goal'] as String? ?? 'maintain',
       unitSystem: row['unit_system'] as String? ?? 'metric',
+      bmr: sex == null || birthYear == null || heightCm == null || weightKg == 0
+          ? null
+          : bmrFor(
+              sex: sex,
+              ageYears: DateTime.now().year - birthYear,
+              heightCm: heightCm.toDouble(),
+              weightKg: weightKg,
+            ),
     );
   });
 

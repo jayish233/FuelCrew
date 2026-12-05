@@ -51,6 +51,7 @@ class ProfileController extends _$ProfileController {
       heightCm: input.heightCm.round(),
       goal: input.goal.name,
       unitSystem: current?.unitSystem ?? 'metric',
+      bmr: targets.bmr,
     );
     final result = await ref
         .read(profileRepositoryProvider)

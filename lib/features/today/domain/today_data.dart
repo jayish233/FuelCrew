@@ -13,6 +13,9 @@ abstract class TodayData with _$TodayData {
     required int waterGlasses,
     required int waterGoal,
     required List<FoodLog> logs,
+
+    /// kcal of the days before today, yesterday first; null = nothing logged.
+    @Default(<double?>[]) List<double?> recentDaysKcal,
   }) = _TodayData;
 
   factory TodayData.fromJson(Map<String, Object?> json) =>

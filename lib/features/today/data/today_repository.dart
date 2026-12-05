@@ -7,6 +7,7 @@ import 'package:fuelcrew/core/result.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
 import 'package:fuelcrew/services/local_db.dart';
+import 'package:fuelcrew/services/nutrition_calculator.dart';
 import 'package:fuelcrew/services/sync_queue.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -250,7 +251,27 @@ final class LocalTodayRepository implements TodayRepository {
       streakDays: streakDays(logged, day),
       waterGlasses: water?.glasses ?? 0,
       logs: [for (final row in rows) _toLog(row, day)],
+      recentDaysKcal: await _recentDaysKcal(uid, day),
     );
+  }
+
+  /// Totals for the [lowIntakeDays] days before [day], yesterday first.
+  Future<List<double?>> _recentDaysKcal(String uid, DateTime day) async {
+    final keys = [
+      for (var i = 1; i <= lowIntakeDays; i++)
+        isoDay(DateTime(day.year, day.month, day.day - i)),
+    ];
+    final logs = _db.localFoodLogs;
+    final total = logs.kcal.sum();
+    final query = _db.selectOnly(logs)
+      ..addColumns([logs.logDate, total])
+      ..where(logs.userId.equals(uid) & logs.logDate.isIn(keys))
+      ..groupBy([logs.logDate]);
+    final byDay = {
+      for (final row in await query.get())
+        row.read(logs.logDate)!: row.read(total),
+    };
+    return [for (final key in keys) byDay[key]];
   }
 
   static FoodLog _toLog(LocalFoodLog row, DateTime day) => FoodLog(

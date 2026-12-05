@@ -121,11 +121,40 @@ ScaledAmount amountForGrams({
   );
 }
 
-double _bmr(NutritionInput input) {
-  final base =
-      (10 * input.weightKg) + (6.25 * input.heightCm) - (5 * input.ageYears);
-  return switch (input.sex) {
+double _bmr(NutritionInput input) => bmrFor(
+  sex: input.sex,
+  ageYears: input.ageYears,
+  heightCm: input.heightCm,
+  weightKg: input.weightKg,
+);
+
+/// Mifflin–St Jeor.
+double bmrFor({
+  required Sex sex,
+  required int ageYears,
+  required double heightCm,
+  required double weightKg,
+}) {
+  final base = (10 * weightKg) + (6.25 * heightCm) - (5 * ageYears);
+  return switch (sex) {
     Sex.male => base + 5,
     Sex.female => base - 161,
   };
+}
+
+/// Finished days of low intake before Today shows the floor warning.
+const lowIntakeDays = 3;
+
+/// True when each of the last [days] finished days was logged and under
+/// [bmr]. [recentDaysKcal] starts at yesterday; null means nothing logged,
+/// which never counts as under (an unlogged day is not a low day).
+bool underBmrStreak(
+  List<double?> recentDaysKcal,
+  double bmr, {
+  int days = lowIntakeDays,
+}) {
+  if (recentDaysKcal.length < days) {
+    return false;
+  }
+  return recentDaysKcal.take(days).every((kcal) => kcal != null && kcal < bmr);
 }

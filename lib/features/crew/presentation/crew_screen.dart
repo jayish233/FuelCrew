@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fuelcrew/app/theme/tokens.dart';
 import 'package:fuelcrew/core/theme_context.dart';
+import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
-import 'package:fuelcrew/features/crew/data/crew_repository.dart';
 import 'package:fuelcrew/features/crew/domain/crew_snapshot.dart';
+import 'package:fuelcrew/features/crew/presentation/crew_controller.dart';
+import 'package:fuelcrew/features/crew/presentation/crew_setup.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CrewScreen extends ConsumerWidget {
@@ -16,8 +18,55 @@ class CrewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final crew = ref.watch(crewRepositoryProvider).load();
+    // hasValue keeps the board on screen while a pull-to-refresh reloads it.
+    return switch (ref.watch(crewControllerProvider)) {
+      AsyncValue(hasValue: true, value: final crew?) => RefreshIndicator(
+        color: context.colors.accent,
+        onRefresh: () => _refresh(context, ref),
+        child: _CrewView(crew: crew),
+      ),
+      AsyncValue(hasValue: true) => const CrewSetup(),
+      AsyncError() => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Could not load your crew', style: context.type.body),
+            const SizedBox(height: AppSpace.s12),
+            AppButton(
+              label: 'Retry',
+              variant: AppButtonVariant.secondary,
+              onPressed: () => ref.invalidate(crewControllerProvider),
+            ),
+          ],
+        ),
+      ),
+      _ => Center(
+        child: CircularProgressIndicator(color: context.colors.accent),
+      ),
+    };
+  }
+}
+
+Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+  try {
+    ref.invalidate(crewControllerProvider);
+    await ref.read(crewControllerProvider.future);
+  } on Exception {
+    if (context.mounted) {
+      showAppToast(context, 'Could not refresh your crew');
+    }
+  }
+}
+
+class _CrewView extends StatelessWidget {
+  const _CrewView({required this.crew});
+
+  final CrewSnapshot crew;
+
+  @override
+  Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
         AppSpace.s16,
@@ -157,7 +206,7 @@ class _MemberRow extends StatelessWidget {
                 ),
               ),
               if (member.needsNudge)
-                _NudgeButton(name: member.name)
+                _NudgeButton(member: member)
               else
                 Text('${member.score}', style: context.type.monoLarge),
             ],
@@ -168,16 +217,25 @@ class _MemberRow extends StatelessWidget {
   }
 }
 
-class _NudgeButton extends StatelessWidget {
-  const _NudgeButton({required this.name});
+class _NudgeButton extends ConsumerWidget {
+  const _NudgeButton({required this.member});
 
-  final String name;
+  final CrewMember member;
+
+  Future<void> _nudge(BuildContext context, WidgetRef ref) async {
+    final message = await ref
+        .read(crewControllerProvider.notifier)
+        .nudge(member);
+    if (context.mounted) {
+      showAppToast(context, message);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     return TextButton(
-      onPressed: () => showAppToast(context, 'Nudged $name to log lunch'),
+      onPressed: () => unawaited(_nudge(context, ref)),
       style: TextButton.styleFrom(
         minimumSize: const Size(AppSize.touch, AppSize.touch),
         side: BorderSide(color: colors.border),
@@ -206,7 +264,10 @@ class _Activity extends StatelessWidget {
         children: [
           Text('Activity', style: context.type.h2),
           const SizedBox(height: AppSpace.s12),
-          for (final item in items) _ActivityRow(item: item),
+          if (items.isEmpty)
+            Text('No activity yet', style: context.type.small)
+          else
+            for (final item in items) _ActivityRow(item: item),
         ],
       ),
     );

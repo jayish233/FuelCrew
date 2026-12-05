@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserProfile {
 
- String get displayName; int get kcalTarget; int get proteinG; int get carbsG; int get fatG; String get shareMode; double get weightKg; int get heightCm; String get goal; String get unitSystem;
+ String get displayName; int get kcalTarget; int get proteinG; int get carbsG; int get fatG; String get shareMode; double get weightKg; int get heightCm; String get goal; String get unitSystem;/// Null until onboarding stores sex and birth year.
+ double? get bmr;
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $UserProfileCopyWith<UserProfile> get copyWith => _$UserProfileCopyWithImpl<User
 @override
 bool operator ==(Object other) {
   final _this = this as UserProfile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.kcalTarget, _this.kcalTarget) || other.kcalTarget == _this.kcalTarget)&&(identical(other.proteinG, _this.proteinG) || other.proteinG == _this.proteinG)&&(identical(other.carbsG, _this.carbsG) || other.carbsG == _this.carbsG)&&(identical(other.fatG, _this.fatG) || other.fatG == _this.fatG)&&(identical(other.shareMode, _this.shareMode) || other.shareMode == _this.shareMode)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.heightCm, _this.heightCm) || other.heightCm == _this.heightCm)&&(identical(other.goal, _this.goal) || other.goal == _this.goal)&&(identical(other.unitSystem, _this.unitSystem) || other.unitSystem == _this.unitSystem));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.kcalTarget, _this.kcalTarget) || other.kcalTarget == _this.kcalTarget)&&(identical(other.proteinG, _this.proteinG) || other.proteinG == _this.proteinG)&&(identical(other.carbsG, _this.carbsG) || other.carbsG == _this.carbsG)&&(identical(other.fatG, _this.fatG) || other.fatG == _this.fatG)&&(identical(other.shareMode, _this.shareMode) || other.shareMode == _this.shareMode)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.heightCm, _this.heightCm) || other.heightCm == _this.heightCm)&&(identical(other.goal, _this.goal) || other.goal == _this.goal)&&(identical(other.unitSystem, _this.unitSystem) || other.unitSystem == _this.unitSystem)&&(identical(other.bmr, _this.bmr) || other.bmr == _this.bmr));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserProfile;
-  return Object.hash(runtimeType,_this.displayName,_this.kcalTarget,_this.proteinG,_this.carbsG,_this.fatG,_this.shareMode,_this.weightKg,_this.heightCm,_this.goal,_this.unitSystem);
+  return Object.hash(runtimeType,_this.displayName,_this.kcalTarget,_this.proteinG,_this.carbsG,_this.fatG,_this.shareMode,_this.weightKg,_this.heightCm,_this.goal,_this.unitSystem,_this.bmr);
 }
 
 @override
 String toString() {
   final _this = this as UserProfile;
-  return 'UserProfile(displayName: ${_this.displayName}, kcalTarget: ${_this.kcalTarget}, proteinG: ${_this.proteinG}, carbsG: ${_this.carbsG}, fatG: ${_this.fatG}, shareMode: ${_this.shareMode}, weightKg: ${_this.weightKg}, heightCm: ${_this.heightCm}, goal: ${_this.goal}, unitSystem: ${_this.unitSystem})';
+  return 'UserProfile(displayName: ${_this.displayName}, kcalTarget: ${_this.kcalTarget}, proteinG: ${_this.proteinG}, carbsG: ${_this.carbsG}, fatG: ${_this.fatG}, shareMode: ${_this.shareMode}, weightKg: ${_this.weightKg}, heightCm: ${_this.heightCm}, goal: ${_this.goal}, unitSystem: ${_this.unitSystem}, bmr: ${_this.bmr})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $UserProfileCopyWith<$Res>  {
   factory $UserProfileCopyWith(UserProfile value, $Res Function(UserProfile) _then) = _$UserProfileCopyWithImpl;
 @useResult
 $Res call({
- String displayName, int kcalTarget, int proteinG, int carbsG, int fatG, String shareMode, double weightKg, int heightCm, String goal, String unitSystem
+ String displayName, int kcalTarget, int proteinG, int carbsG, int fatG, String shareMode, double weightKg, int heightCm, String goal, String unitSystem, double? bmr
 });
 
 
@@ -71,7 +72,7 @@ class _$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? displayName = null,Object? kcalTarget = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? shareMode = null,Object? weightKg = null,Object? heightCm = null,Object? goal = null,Object? unitSystem = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? displayName = null,Object? kcalTarget = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? shareMode = null,Object? weightKg = null,Object? heightCm = null,Object? goal = null,Object? unitSystem = null,Object? bmr = freezed,}) {
   return _then(UserProfile(
 displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,kcalTarget: null == kcalTarget ? _self.kcalTarget : kcalTarget // ignore: cast_nullable_to_non_nullable
@@ -83,7 +84,8 @@ as String,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast
 as double,heightCm: null == heightCm ? _self.heightCm : heightCm // ignore: cast_nullable_to_non_nullable
 as int,goal: null == goal ? _self.goal : goal // ignore: cast_nullable_to_non_nullable
 as String,unitSystem: null == unitSystem ? _self.unitSystem : unitSystem // ignore: cast_nullable_to_non_nullable
-as String,
+as String,bmr: freezed == bmr ? _self.bmr : bmr // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -168,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem,  double? bmr)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem);case _:
+return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem,_that.bmr);case _:
   return orElse();
 
 }
@@ -189,10 +191,10 @@ return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem,  double? bmr)  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile():
-return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem);case _:
+return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem,_that.bmr);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +211,10 @@ return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String displayName,  int kcalTarget,  int proteinG,  int carbsG,  int fatG,  String shareMode,  double weightKg,  int heightCm,  String goal,  String unitSystem,  double? bmr)?  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem);case _:
+return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_that.fatG,_that.shareMode,_that.weightKg,_that.heightCm,_that.goal,_that.unitSystem,_that.bmr);case _:
   return null;
 
 }
@@ -224,7 +226,7 @@ return $default(_that.displayName,_that.kcalTarget,_that.proteinG,_that.carbsG,_
 @JsonSerializable()
 
 class _UserProfile implements UserProfile {
-  const _UserProfile({required this.displayName, required this.kcalTarget, required this.proteinG, required this.carbsG, required this.fatG, required this.shareMode, required this.weightKg, required this.heightCm, required this.goal, this.unitSystem = 'metric'});
+  const _UserProfile({required this.displayName, required this.kcalTarget, required this.proteinG, required this.carbsG, required this.fatG, required this.shareMode, required this.weightKg, required this.heightCm, required this.goal, this.unitSystem = 'metric', this.bmr});
   factory _UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 
 @override final  String displayName;
@@ -237,6 +239,8 @@ class _UserProfile implements UserProfile {
 @override final  int heightCm;
 @override final  String goal;
 @override@JsonKey() final  String unitSystem;
+/// Null until onboarding stores sex and birth year.
+@override final  double? bmr;
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
@@ -251,18 +255,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.kcalTarget, kcalTarget) || other.kcalTarget == kcalTarget)&&(identical(other.proteinG, proteinG) || other.proteinG == proteinG)&&(identical(other.carbsG, carbsG) || other.carbsG == carbsG)&&(identical(other.fatG, fatG) || other.fatG == fatG)&&(identical(other.shareMode, shareMode) || other.shareMode == shareMode)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.heightCm, heightCm) || other.heightCm == heightCm)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.unitSystem, unitSystem) || other.unitSystem == unitSystem));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.kcalTarget, kcalTarget) || other.kcalTarget == kcalTarget)&&(identical(other.proteinG, proteinG) || other.proteinG == proteinG)&&(identical(other.carbsG, carbsG) || other.carbsG == carbsG)&&(identical(other.fatG, fatG) || other.fatG == fatG)&&(identical(other.shareMode, shareMode) || other.shareMode == shareMode)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.heightCm, heightCm) || other.heightCm == heightCm)&&(identical(other.goal, goal) || other.goal == goal)&&(identical(other.unitSystem, unitSystem) || other.unitSystem == unitSystem)&&(identical(other.bmr, bmr) || other.bmr == bmr));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,displayName,kcalTarget,proteinG,carbsG,fatG,shareMode,weightKg,heightCm,goal,unitSystem);
+    return Object.hash(runtimeType,displayName,kcalTarget,proteinG,carbsG,fatG,shareMode,weightKg,heightCm,goal,unitSystem,bmr);
 }
 
 @override
 String toString() {
-    return 'UserProfile(displayName: $displayName, kcalTarget: $kcalTarget, proteinG: $proteinG, carbsG: $carbsG, fatG: $fatG, shareMode: $shareMode, weightKg: $weightKg, heightCm: $heightCm, goal: $goal, unitSystem: $unitSystem)';
+    return 'UserProfile(displayName: $displayName, kcalTarget: $kcalTarget, proteinG: $proteinG, carbsG: $carbsG, fatG: $fatG, shareMode: $shareMode, weightKg: $weightKg, heightCm: $heightCm, goal: $goal, unitSystem: $unitSystem, bmr: $bmr)';
 }
 
 
@@ -273,7 +277,7 @@ abstract mixin class _$UserProfileCopyWith<$Res> implements $UserProfileCopyWith
   factory _$UserProfileCopyWith(_UserProfile value, $Res Function(_UserProfile) _then) = __$UserProfileCopyWithImpl;
 @override @useResult
 $Res call({
- String displayName, int kcalTarget, int proteinG, int carbsG, int fatG, String shareMode, double weightKg, int heightCm, String goal, String unitSystem
+ String displayName, int kcalTarget, int proteinG, int carbsG, int fatG, String shareMode, double weightKg, int heightCm, String goal, String unitSystem, double? bmr
 });
 
 
@@ -290,7 +294,7 @@ class __$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? displayName = null,Object? kcalTarget = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? shareMode = null,Object? weightKg = null,Object? heightCm = null,Object? goal = null,Object? unitSystem = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? displayName = null,Object? kcalTarget = null,Object? proteinG = null,Object? carbsG = null,Object? fatG = null,Object? shareMode = null,Object? weightKg = null,Object? heightCm = null,Object? goal = null,Object? unitSystem = null,Object? bmr = freezed,}) {
   return _then(_UserProfile(
 displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,kcalTarget: null == kcalTarget ? _self.kcalTarget : kcalTarget // ignore: cast_nullable_to_non_nullable
@@ -302,7 +306,8 @@ as String,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast
 as double,heightCm: null == heightCm ? _self.heightCm : heightCm // ignore: cast_nullable_to_non_nullable
 as int,goal: null == goal ? _self.goal : goal // ignore: cast_nullable_to_non_nullable
 as String,unitSystem: null == unitSystem ? _self.unitSystem : unitSystem // ignore: cast_nullable_to_non_nullable
-as String,
+as String,bmr: freezed == bmr ? _self.bmr : bmr // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 

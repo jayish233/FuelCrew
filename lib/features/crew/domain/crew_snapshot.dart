@@ -10,6 +10,7 @@ abstract class CrewMember with _$CrewMember {
     required String name,
     required String initials,
     required int rank,
+
     required int score,
     required String detail,
     required bool needsNudge,

@@ -47,3 +47,38 @@ String isoDay(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
+
+/// Two letters for an avatar: first + last word ("Jayish Satheesh" -> JS),
+/// else the first two letters of a single word ("Riya" -> RI).
+String initialsOf(String name) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) {
+    return '?';
+  }
+  String take(String word, int n) => String.fromCharCodes(word.runes.take(n));
+  final letters = words.length == 1
+      ? take(words.first, 2)
+      : take(words.first, 1) + take(words.last, 1);
+  return letters.toUpperCase();
+}
+
+/// "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago".
+String relativeTime(DateTime at, DateTime now) {
+  final diff = now.difference(at);
+  if (diff.inMinutes < 1) {
+    return 'Just now';
+  }
+  if (diff.inMinutes < 60) {
+    return '${diff.inMinutes} min ago';
+  }
+  final days = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(at.year, at.month, at.day)).inDays;
+  return switch (days) {
+    0 => '${diff.inHours} h ago',
+    1 => 'Yesterday',
+    _ => '$days days ago',
+  };
+}

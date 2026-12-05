@@ -10,9 +10,11 @@ import 'package:fuelcrew/features/profile/domain/user_profile.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_builder.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
+import 'package:fuelcrew/features/today/presentation/low_intake_note.dart';
 import 'package:fuelcrew/features/today/presentation/meal_section.dart';
 import 'package:fuelcrew/features/today/presentation/today_controller.dart';
 import 'package:fuelcrew/features/today/presentation/today_summary.dart';
+import 'package:fuelcrew/services/nutrition_calculator.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -51,6 +53,11 @@ class TodayScreen extends ConsumerWidget {
         const SizedBox(height: AppSpace.s16),
         TodaySummary(today: today, profile: profile),
         const SizedBox(height: AppSpace.s12),
+        if (profile.bmr case final bmr?
+            when underBmrStreak(today.recentDaysKcal, bmr)) ...[
+          LowIntakeNote(bmr: bmr),
+          const SizedBox(height: AppSpace.s12),
+        ],
         _WaterRow(today: today),
         const SizedBox(height: AppSpace.s12),
         MealSection(

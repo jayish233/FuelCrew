@@ -17,6 +17,7 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
   heightCm: (json['heightCm'] as num).toInt(),
   goal: json['goal'] as String,
   unitSystem: json['unitSystem'] as String? ?? 'metric',
+  bmr: (json['bmr'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
@@ -31,4 +32,5 @@ Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
       'heightCm': instance.heightCm,
       'goal': instance.goal,
       'unitSystem': instance.unitSystem,
+      'bmr': instance.bmr,
     };

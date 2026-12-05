@@ -76,8 +76,9 @@ profiles (
   created_at timestamptz default now()
 )
 
-crews (id uuid pk, name text, invite_code text unique, owner_id uuid, created_at)
-crew_members (crew_id uuid, user_id uuid, role text default 'member', joined_at, pk(crew_id,user_id))
+crews (id uuid pk, name text, invite_code text unique, owner_id uuid null on delete, created_at)
+crew_members (crew_id uuid, user_id uuid, role text default 'member' ('owner'|'member'), joined_at,
+              pk(crew_id,user_id), unique(user_id))   -- one crew per user
 
 foods (
   id uuid pk, name text, brand text, barcode text unique,
@@ -104,8 +105,11 @@ favorites (user_id uuid, food_id uuid, pk(user_id, food_id))
 weight_logs (id uuid pk, user_id uuid default auth.uid() references auth.users on delete cascade, log_date date, weight_kg numeric check (0 < weight_kg < 500), unique(user_id, log_date))
 water_logs (user_id uuid, log_date date, glasses int, pk(user_id, log_date))
 daily_summaries (user_id uuid, log_date date, kcal numeric, protein_g numeric, meals_logged int,
-                 hit_kcal bool, hit_protein bool, pk(user_id, log_date))   -- maintained by trigger
-nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
+                 hit_kcal bool, hit_protein bool, pk(user_id, log_date))   -- maintained by trigger on food_logs
+-- hit_kcal: within ±10 % of kcal_target (never rewards eating less); hit_protein: reached protein_g.
+-- Consistency score (app, crew/domain/consistency.dart): (days logged + kcal hits + protein hits) / 21, last 7 days.
+nudges (id uuid pk, from_user uuid, to_user uuid, nudge_day date default IST today, created_at,
+        unique(from_user, to_user, nudge_day))   -- 1 per friend per day; also the activity feed
 ```
 
 **Indexes:** `food_logs(user_id, log_date)`, `food_logs(food_id)`, GIN on `foods.search`, `crew_members(user_id)`.
@@ -119,20 +123,21 @@ nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
 **Macros are snapshotted** into `food_logs` so editing a food never rewrites history.
 
 ## 5. Security (RLS)
-- `profiles`: read own + crewmates (via `is_crewmate(uid)` SQL function); write own.
+- `profiles`: read own + crewmates (via `is_crewmate(uid)` SQL function); write own. Helpers `my_crew_id()`, `is_crewmate(uid)`, `can_see_meals(uid)` are security definer so policies do not recurse.
 - `food_logs`, `weight_logs`, `water_logs`: write own; read own + crewmates' when their `share_mode = 'full'` (the default).
 - Storage `meal-photos`: path `uid/…`; write own folder; read own + crewmates (same rule).
 - `daily_summaries`: read own + crewmates (powers leaderboard without exposing meals).
-- `foods`: read global rows (`seed`/`off`, `crew_id is null`), own custom foods, and own crew's (Step 9); insert by authenticated as self (`custom`/`off` only); update own custom foods.
-- `crews`/`crew_members`: join only via `join_crew(code)` RPC (security definer).
-- Secrets (`GEMINI_API_KEY`, FCM credentials) set with `supabase secrets set` — only in Edge Function env, never in the app or git.
+- `foods`: read global rows (`seed`/`off`, `crew_id is null`), own custom foods, and crewmates' custom foods (`is_crewmate(created_by)`; `crew_id` is unused); insert by authenticated as self (`custom`/`off` only); update own custom foods.
+- `crews`/`crew_members`: create only via `create_crew(name)` and join only via `join_crew(code)` (both security definer; any authenticated user; fail if the caller is already in a crew).
+- `nudges`: read by sender, recipient and both-in-my-crew; insert only through `send_nudge()`.
+- Secrets (`GEMINI_API_KEY`, `FCM_SERVICE_ACCOUNT`) set with `supabase secrets set` — only in Edge Function env, never in the app or git.
 
 ## 6. Key flows
 
 **Log food (offline-first)**
 1. User picks food + grams → repository computes macros → writes to Drift with `client_id` → UI updates instantly.
 2. `SyncQueue` upserts to `food_logs` on `client_id` when online.
-3. Trigger updates `daily_summaries` → crew leaderboard refreshes via Realtime.
+3. Trigger updates `daily_summaries` → the Crew board picks it up on its next load or pull-to-refresh (Realtime not wired yet).
 
 **Search**
 1. Query local Drift cache + Supabase `foods` full-text (`websearch_to_tsquery`) in parallel.
@@ -146,7 +151,7 @@ nudges (id uuid pk, from_user uuid, to_user uuid, created_at)
 3. Returns `{items: [{name, grams, kcal, protein_g, carbs_g, fat_g, confidence, food_id}], scans_left}` (whole-portion values, at most 15 items); an exact case-insensitive name match in `foods` replaces the macros with ours and sets `food_id`.
 4. App shows the review sheet; user edits → items logged with `source = 'ai_scan'` to the meal the sheet was opened for. If "Attach photo" is on, the photo is uploaded to `meal-photos/<uid>/<uuid>.jpg` first and its path set on each log's `photo_path`.
 
-**Nudge** — app calls Edge Function `send-nudge` → checks rate limit in `nudges` → sends FCM.
+**Nudge** — app calls Edge Function `send-nudge` `{to}` → function calls `send_nudge(to)` as the user (crewmate check; the unique row enforces the daily limit, `PT429` → HTTP 429) → if `FCM_SERVICE_ACCOUNT` is set and the recipient has `fcm_token`, sends an FCM HTTP v1 push. A failed push keeps the nudge.
 
 **Streaks & reminders** — `pg_cron` nightly job computes streaks; meal reminders scheduled locally on device.
 

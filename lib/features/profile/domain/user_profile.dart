@@ -16,6 +16,9 @@ abstract class UserProfile with _$UserProfile {
     required int heightCm,
     required String goal,
     @Default('metric') String unitSystem,
+
+    /// Null until onboarding stores sex and birth year.
+    double? bmr,
   }) = _UserProfile;
 
   factory UserProfile.fromJson(Map<String, Object?> json) =>
