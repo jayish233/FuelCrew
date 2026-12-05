@@ -77,7 +77,11 @@ Deno.serve(async (req) => {
   } catch (e) {
     // A failed model call should not cost the user one of their scans.
     await admin.rpc("refund_scan", { p_user: user.id });
-    console.error("scan-food: Gemini call failed:", (e as Error).message);
+    const message = (e as Error).message;
+    console.error("scan-food: Gemini call failed:", message);
+    if (message === "Gemini HTTP 429") {
+      return json({ error: "AI scan is over its Gemini quota. Try again later." }, 503);
+    }
     return json({ error: "Couldn't read that photo. Try again." }, 502);
   }
 });
