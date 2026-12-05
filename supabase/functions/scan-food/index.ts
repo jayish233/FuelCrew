@@ -101,6 +101,9 @@ async function askGemini(
           responseMimeType: "application/json",
           responseSchema: SCAN_SCHEMA,
           temperature: 0.2,
+          // Default thinking took 12–35 s per photo and often hit the 45 s
+          // timeout; "low" answers in ~4–8 s. Gemini 3+ only (2.x uses thinkingBudget).
+          thinkingConfig: { thinkingLevel: "low" },
         },
       }),
       signal: AbortSignal.timeout(45_000),
