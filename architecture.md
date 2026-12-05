@@ -163,7 +163,7 @@ crew_join_failures (user_id uuid, failed_at timestamptz)   -- wrong invite codes
 ## 7. Nutrition logic (`services/nutrition_calculator.dart`, pure & unit-tested)
 - BMR (Mifflin–St Jeor): men `10w + 6.25h − 5a + 5`, women `… − 161`.
 - TDEE = BMR × {1.2, 1.375, 1.55, 1.725, 1.9}.
-- Goal: lose −500 kcal (or rate-based), gain +300.
+- Goal: lose −20 % of TDEE (at most −1000 kcal), gain +300.
 - Protein 1.8 g/kg, fat 25 % kcal, carbs remainder. Floor: never below BMR without a warning.
 
 ## 8. Environments & config

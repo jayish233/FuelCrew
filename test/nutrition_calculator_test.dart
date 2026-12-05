@@ -16,11 +16,34 @@ void main() {
 
     expect(targets.bmr, 1780);
     expect(targets.tdee, 2759);
-    expect(targets.kcal, 2259);
+    expect(targets.kcal, 2207);
     expect(targets.proteinG, 144);
-    expect(targets.fatG, 63);
-    expect(targets.carbsG, 279);
+    expect(targets.fatG, 61);
+    expect(targets.carbsG, 271);
     expect(targets.belowBmr, isFalse);
+  });
+
+  test('lose cuts 20% of TDEE, at most 1000 kcal, never a flat 500', () {
+    NutritionTargets lose(double weightKg, ActivityLevel activity) =>
+        calculateTargets(
+          NutritionInput(
+            sex: Sex.male,
+            ageYears: 25,
+            heightCm: 185,
+            weightKg: weightKg,
+            activity: activity,
+            goal: Goal.lose,
+          ),
+        );
+
+    // Heavy and very active: TDEE ~4059 used to give ~3559 to "lose".
+    final big = lose(110, ActivityLevel.veryActive);
+    expect(big.tdee, closeTo(4058.9, 0.1));
+    expect(big.kcal, 3247);
+
+    // Huge TDEE hits the 1000 kcal cap.
+    final huge = lose(200, ActivityLevel.veryActive);
+    expect(huge.kcal, (huge.tdee - 1000).round());
   });
 
   test('female BMR uses the -161 constant', () {

@@ -25,7 +25,7 @@ class AppInput extends StatelessWidget {
     final colors = context.colors;
     final radius = BorderRadius.circular(AppRadius.sm);
     return SizedBox(
-      height: AppSize.touch,
+      height: AppSize.field,
       child: TextField(
         controller: controller,
         focusNode: focusNode,
@@ -39,12 +39,15 @@ class AppInput extends StatelessWidget {
           hintStyle: context.type.body.copyWith(color: colors.mutedForeground),
           prefixIcon: prefix,
           prefixIconConstraints: const BoxConstraints(
-            minWidth: AppSize.touch,
-            minHeight: AppSize.touch,
+            minWidth: AppSize.field,
+            minHeight: AppSize.field,
           ),
           filled: true,
           fillColor: colors.muted,
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s16,
+            vertical: AppSpace.s12,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: radius,
             borderSide: BorderSide(color: colors.border),

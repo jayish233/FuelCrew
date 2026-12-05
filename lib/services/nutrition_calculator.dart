@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 enum Sex {
   male('Male'),
   female('Female');
@@ -82,11 +84,18 @@ class ScaledAmount {
   final double fatG;
 }
 
+/// Share of TDEE cut for [Goal.lose] (~0.5–1 % body weight a week).
+const loseDeficit = 0.2;
+
+/// Largest daily cut for [Goal.lose], about 1 kg of fat a week.
+const maxLoseDeficitKcal = 1000;
+
 NutritionTargets calculateTargets(NutritionInput input) {
   final bmr = _bmr(input);
   final tdee = bmr * input.activity.factor;
+  // A flat -500 barely dents a 4,000 kcal TDEE; scale the cut instead.
   final adjustment = switch (input.goal) {
-    Goal.lose => -500,
+    Goal.lose => -math.min(tdee * loseDeficit, maxLoseDeficitKcal),
     Goal.maintain => 0,
     Goal.gain => 300,
   };

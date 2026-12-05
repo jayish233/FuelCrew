@@ -22,6 +22,7 @@ abstract final class AppRadius {
 
 abstract final class AppSize {
   static const double touch = 44;
+  static const double field = 52;
   static const double fab = 56;
   static const double ring = 200;
   static const double ringStroke = 14;
