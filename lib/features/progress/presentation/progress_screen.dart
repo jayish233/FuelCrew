@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fuelcrew/app/theme/tokens.dart';
 import 'package:fuelcrew/core/format.dart';
 import 'package:fuelcrew/core/theme_context.dart';
+import 'package:fuelcrew/core/widgets/app_button.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_tabs.dart';
-import 'package:fuelcrew/features/progress/data/progress_repository.dart';
 import 'package:fuelcrew/features/progress/domain/progress_snapshot.dart';
 import 'package:fuelcrew/features/progress/presentation/calorie_bar_card.dart';
 import 'package:fuelcrew/features/progress/presentation/progress_controller.dart';
@@ -17,33 +17,87 @@ class ProgressScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(progressControllerProvider);
-    final snapshot = ref.watch(progressRepositoryProvider).forRange(range);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.screen,
-        AppSpace.s16,
-        AppSpace.screen,
-        120,
-      ),
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Progress', style: context.type.h1)),
-            SizedBox(
-              width: 220,
-              child: AppTabs(
-                labels: const ['Week', 'Month', 'All'],
-                index: range.index,
-                onChanged: (index) {
-                  ref
-                      .read(progressControllerProvider.notifier)
-                      .select(ProgressRange.values[index]);
-                },
+    final snapshot = ref.watch(progressSnapshotProvider(range));
+    return RefreshIndicator(
+      color: context.colors.accent,
+      onRefresh: () => ref.refresh(progressSnapshotProvider(range).future),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.screen,
+          AppSpace.s16,
+          AppSpace.screen,
+          120,
+        ),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Progress', style: context.type.h1)),
+              SizedBox(
+                width: 220,
+                child: AppTabs(
+                  labels: const ['Week', 'Month', 'All'],
+                  index: range.index,
+                  onChanged: (index) {
+                    ref
+                        .read(progressControllerProvider.notifier)
+                        .select(ProgressRange.values[index]);
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s16),
+          switch (snapshot) {
+            AsyncValue(hasValue: true, :final value?) => _Charts(
+              snapshot: value,
+            ),
+            AsyncError() => _LoadError(range: range),
+            _ => Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s32),
+              child: Center(
+                child: CircularProgressIndicator(color: context.colors.accent),
               ),
             ),
-          ],
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _LoadError extends ConsumerWidget {
+  const _LoadError({required this.range});
+
+  final ProgressRange range;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: [
+        const SizedBox(height: AppSpace.s32),
+        Text('Could not load your progress', style: context.type.body),
+        const SizedBox(height: AppSpace.s12),
+        AppButton(
+          label: 'Retry',
+          variant: AppButtonVariant.secondary,
+          expand: false,
+          onPressed: () => ref.invalidate(progressSnapshotProvider(range)),
         ),
-        const SizedBox(height: AppSpace.s16),
+      ],
+    );
+  }
+}
+
+class _Charts extends StatelessWidget {
+  const _Charts({required this.snapshot});
+
+  final ProgressSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
         Row(
           children: [
             Expanded(

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fuelcrew/core/format.dart';
 import 'package:fuelcrew/features/auth/presentation/session_controller.dart';
 import 'package:fuelcrew/services/local_db.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,12 +11,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'sync_queue.g.dart';
 
-/// Where pending rows go. Upserts must be idempotent (food logs on
-/// `client_id`, water on `user_id,log_date`).
+/// Where pending rows go, and where rows from other devices come from.
+/// Upserts must be idempotent (food logs on `client_id`, water on
+/// `user_id,log_date`).
 abstract interface class SyncUploader {
   Future<void> upsertFoodLogs(List<Map<String, Object?>> rows);
 
   Future<void> upsertWater(List<Map<String, Object?>> rows);
+
+  /// [userId]'s own rows dated [since] (`yyyy-MM-dd`) or later.
+  Future<List<Map<String, Object?>>> fetchFoodLogs(String userId, String since);
+
+  Future<List<Map<String, Object?>>> fetchWater(String userId, String since);
 }
 
 final class SupabaseSyncUploader implements SyncUploader {
@@ -30,6 +37,25 @@ final class SupabaseSyncUploader implements SyncUploader {
   @override
   Future<void> upsertWater(List<Map<String, Object?>> rows) =>
       _client.from('water_logs').upsert(rows, onConflict: 'user_id,log_date');
+
+  // RLS also returns crewmates' rows, so filter on the user.
+  @override
+  Future<List<Map<String, Object?>>> fetchFoodLogs(
+    String userId,
+    String since,
+  ) => _client
+      .from('food_logs')
+      .select()
+      .eq('user_id', userId)
+      .gte('log_date', since);
+
+  @override
+  Future<List<Map<String, Object?>>> fetchWater(String userId, String since) =>
+      _client
+          .from('water_logs')
+          .select('log_date, glasses')
+          .eq('user_id', userId)
+          .gte('log_date', since);
 }
 
 /// Uploads unsynced Drift rows for the signed-in user. Call [flush] after
@@ -45,6 +71,9 @@ class SyncQueue {
   final LocalDb _db;
   final SyncUploader _uploader;
   final String? Function() _currentUserId;
+
+  /// How far back [pull] copies server rows into Drift.
+  static const pullDays = 30;
 
   static const minBackoff = Duration(seconds: 30);
   static const maxBackoff = Duration(minutes: 5);
@@ -76,6 +105,59 @@ class SyncQueue {
     } finally {
       _running = false;
     }
+  }
+
+  /// Uploads what is pending, then copies the user's last [pullDays] days
+  /// from the server, so logs made on another phone show here too.
+  Future<void> sync() async {
+    await flush();
+    await pull();
+  }
+
+  /// Server rows never replace local ones: a log with a known `client_id`
+  /// is skipped, and water only overwrites a day with no pending tap.
+  /// Offline is fine: the next resume or sign-in tries again.
+  Future<void> pull({DateTime? now}) async {
+    final uid = _currentUserId();
+    if (uid == null) {
+      return;
+    }
+    final today = now ?? DateTime.now();
+    final since = isoDay(
+      DateTime(today.year, today.month, today.day - pullDays),
+    );
+    final List<Map<String, Object?>> logs;
+    final List<Map<String, Object?>> water;
+    try {
+      logs = await _uploader.fetchFoodLogs(uid, since);
+      water = await _uploader.fetchWater(uid, since);
+    } on Exception {
+      return;
+    }
+    if (_currentUserId() != uid) {
+      return; // signed out or switched user mid-pull
+    }
+    await _db.batch((batch) {
+      batch.insertAll(_db.localFoodLogs, [
+        for (final row in logs) _fromServer(row, uid),
+      ], mode: InsertMode.insertOrIgnore);
+      for (final row in water) {
+        final glasses = (row['glasses']! as num).toInt();
+        batch.insert(
+          _db.localWaterLogs,
+          LocalWaterLogsCompanion.insert(
+            userId: uid,
+            logDate: row['log_date']! as String,
+            glasses: glasses,
+            synced: const Value(true),
+          ),
+          onConflict: DoUpdate<$LocalWaterLogsTable, LocalWaterLog>(
+            (_) => LocalWaterLogsCompanion(glasses: Value(glasses)),
+            where: (old) => old.synced.equals(true),
+          ),
+        );
+      }
+    });
   }
 
   void dispose() => _retry?.cancel();
@@ -126,6 +208,31 @@ class SyncQueue {
     }
   }
 
+  static LocalFoodLogsCompanion _fromServer(
+    Map<String, Object?> row,
+    String uid,
+  ) {
+    double n(String key) => (row[key] as num?)?.toDouble() ?? 0;
+    return LocalFoodLogsCompanion.insert(
+      clientId: row['client_id']! as String,
+      userId: uid,
+      foodId: Value(row['food_id'] as String?),
+      logDate: row['log_date']! as String,
+      meal: row['meal']! as String,
+      label: row['label']! as String,
+      servingLabel: row['serving_label'] as String? ?? '',
+      grams: n('grams'),
+      kcal: n('kcal'),
+      proteinG: n('protein_g'),
+      carbsG: n('carbs_g'),
+      fatG: n('fat_g'),
+      source: row['source']! as String,
+      photoPath: Value(row['photo_path'] as String?),
+      createdAt: DateTime.parse(row['created_at']! as String).toLocal(),
+      synced: const Value(true),
+    );
+  }
+
   static Map<String, Object?> _logRow(LocalFoodLog log) => {
     'client_id': log.clientId,
     'user_id': log.userId,
@@ -155,18 +262,19 @@ SyncQueue syncQueue(Ref ref) {
     currentUserId: () => client.auth.currentUser?.id,
   );
   final lifecycle = AppLifecycleListener(
-    onResume: () => unawaited(queue.flush()),
+    onResume: () => unawaited(queue.sync()),
   );
   ref
     ..listen(sessionControllerProvider, (_, status) {
       if (status == SessionStatus.ready) {
-        unawaited(queue.flush()); // upload what was logged before sign-out
+        // Upload what was logged before sign-out, then fetch other devices'.
+        unawaited(queue.sync());
       }
     })
     ..onDispose(() {
       lifecycle.dispose();
       queue.dispose();
     });
-  unawaited(queue.flush());
+  unawaited(queue.sync());
   return queue;
 }

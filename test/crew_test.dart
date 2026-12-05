@@ -68,6 +68,12 @@ final class _FakeCrews implements CrewRepository {
     return const Success(unit);
   }
 
+  @override
+  Future<Result<Unit>> leaveCrew() async {
+    crew = null;
+    return const Success(unit);
+  }
+
   /// Mirrors the server: the second nudge to the same person is refused.
   final nudged = <String>{};
 
@@ -221,11 +227,38 @@ void main() {
       expect(find.text('No crew with that code'), findsOneWidget);
       expect(find.text('No crew yet'), findsOneWidget);
     });
+    testWidgets('Leave crew asks first, then shows Create / Join', (
+      tester,
+    ) async {
+      repo.crew = _crew;
+      await pump(tester);
+      await tester.tap(find.text('Leave crew'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repo.crew, isNotNull);
+
+      await tester.tap(find.text('Leave crew'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(repo.crew, isNull);
+      expect(find.text('No crew yet'), findsOneWidget);
+    });
   });
 
   group('Consistency', () {
-    LoggedDay day(String id, {bool kcal = false, bool protein = false}) =>
-        (userId: id, hitKcal: kcal, hitProtein: protein);
+    LoggedDay day(
+      String id, {
+      bool kcal = false,
+      bool protein = false,
+      DateTime? on,
+    }) => (
+      userId: id,
+      day: on ?? DateTime(2026, 12, 4),
+      hitKcal: kcal,
+      hitProtein: protein,
+    );
 
     test("counts only the member's own days", () {
       final week = Consistency.of('a', [
@@ -271,6 +304,66 @@ void main() {
         'b',
       ], (id) => Consistency.of(id, days));
       expect(ranked, ['b', 'c', 'd', 'a', 'e']);
+    });
+
+    final now = DateTime(2026, 12, 4, 15);
+    DateTime ago(int days) => DateTime(2026, 12, 4 - days);
+
+    test('weekOf keeps today and the 6 days before it', () {
+      final days = [for (var i = 0; i < 9; i++) day('a', on: ago(i))];
+      expect(weekOf(days, now).map((d) => d.day), [
+        for (var i = 0; i < 7; i++) ago(i),
+      ]);
+    });
+
+    test('streakOf counts back past the 7-day window', () {
+      final days = [
+        for (var i = 1; i <= 10; i++) day('a', on: ago(i)),
+        day('b', on: ago(0)),
+      ];
+      expect(streakOf('a', days, now), 10); // today not logged yet
+      expect(streakOf('b', days, now), 1);
+      expect(streakOf('c', days, now), 0);
+    });
+
+    test('crewFeed merges nudges and goal hits, newest first', () {
+      final feed = crewFeed(
+        nudges: [
+          (id: 'n1', text: 'You nudged Karan', at: DateTime(2026, 12, 4, 9)),
+          (id: 'n2', text: 'Riya nudged you', at: DateTime(2026, 12, 2, 8)),
+        ],
+        week: [
+          day('r', protein: true, on: ago(0)),
+          day('k', kcal: true, on: ago(1)),
+          day('r', kcal: true, protein: true, on: ago(3)),
+          day('k', on: ago(0)), // logged, no goal: not in the feed
+        ],
+        nameOf: (id) => id == 'r' ? 'Riya' : 'Karan',
+        now: now,
+      );
+      expect(
+        [for (final a in feed) a.text],
+        [
+          'Riya hit the protein goal',
+          'You nudged Karan',
+          'Karan hit the calorie goal',
+          'Riya nudged you',
+          'Riya hit both daily goals',
+        ],
+      );
+      expect(
+        [for (final a in feed) a.timeLabel],
+        ['Today', '6 h ago', 'Yesterday', '2 days ago', '3 days ago'],
+      );
+      expect(
+        crewFeed(
+          nudges: const [],
+          week: const [],
+          nameOf: (id) => id,
+          now: now,
+        ),
+        isEmpty,
+      );
     });
   });
 }

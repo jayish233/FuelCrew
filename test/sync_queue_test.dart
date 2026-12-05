@@ -38,6 +38,33 @@ final class _FakeServer implements SyncUploader {
       water['${row['user_id']}|${row['log_date']}'] = row['glasses']! as int;
     }
   }
+
+  @override
+  Future<List<Map<String, Object?>>> fetchFoodLogs(
+    String userId,
+    String since,
+  ) async {
+    if (offline) {
+      throw Exception('SocketException: network unreachable');
+    }
+    return [
+      for (final row in logs.values)
+        if (row['user_id'] == userId &&
+            (row['log_date']! as String).compareTo(since) >= 0)
+          row,
+    ];
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> fetchWater(
+    String userId,
+    String since,
+  ) async => [
+    for (final MapEntry(:key, :value) in water.entries)
+      if (key.split('|') case [final user, final date]
+          when user == userId && date.compareTo(since) >= 0)
+        {'log_date': date, 'glasses': value},
+  ];
 }
 
 FoodLog _log(
@@ -173,6 +200,71 @@ void main() {
     uid = 'user-a';
     await queue.flush();
     expect(server.logs.keys, ['a-log']);
+  });
+
+  group('pull', () {
+    final now = DateTime(2026, 12, 4, 12);
+    Map<String, Object?> serverLog(String clientId, String date) => {
+      'client_id': clientId,
+      'user_id': 'user-a',
+      'food_id': null,
+      'log_date': date,
+      'meal': 'dinner',
+      'label': 'Dal tadka',
+      'serving_label': null,
+      'grams': 200,
+      'kcal': 260,
+      'protein_g': 12,
+      'carbs_g': 30.5,
+      'fat_g': 9,
+      'source': 'search',
+      'photo_path': null,
+      'created_at': '2026-12-04T14:00:00Z',
+    };
+
+    test('brings in logs made on another phone, but not old ones', () async {
+      server.logs['other'] = serverLog('other', '2026-12-04');
+      server.logs['old'] = serverLog('old', '2026-10-01');
+      await queue.pull(now: now);
+
+      final day = await repo.watchDay(DateTime(2026, 12, 4)).first;
+      expect(day.logs.single.label, 'Dal tadka');
+      expect(day.logs.single.servingLabel, '');
+      expect(await pendingLogs(), 0); // already on the server
+      expect(await db.select(db.localFoodLogs).get(), hasLength(1));
+    });
+
+    test('never overwrites a local log or a pending water tap', () async {
+      await repo.addLogs([_log('c1')]);
+      await pumpEventQueue();
+      server.logs['c1'] = {...serverLog('c1', '2026-12-04'), 'label': 'X'};
+      server.offline = true;
+      await repo.setWater(DateTime(2026, 12, 4), 4);
+      await pumpEventQueue();
+      server
+        ..offline = false
+        ..water['user-a|2026-12-04'] = 2
+        ..water['user-a|2026-12-03'] = 7;
+
+      await queue.pull(now: now);
+
+      final local = await db.select(db.localFoodLogs).getSingle();
+      expect(local.label, 'Paneer bhurji');
+      final water = {
+        for (final w in await db.select(db.localWaterLogs).get())
+          w.logDate: (w.glasses, w.synced),
+      };
+      expect(water['2026-12-04'], (4, false)); // the tap still wins
+      expect(water['2026-12-03'], (7, true));
+    });
+
+    test("other users' rows and offline pulls change nothing", () async {
+      server.logs['b'] = {...serverLog('b', '2026-12-04'), 'user_id': 'b'};
+      await queue.pull(now: now);
+      server.offline = true;
+      await queue.pull(now: now);
+      expect(await db.select(db.localFoodLogs).get(), isEmpty);
+    });
   });
 
   test('signed out: writes are refused, not silently dropped', () async {

@@ -28,6 +28,21 @@ final class _ManualFoods implements FoodRepository {
       Success(barcodes[barcode]);
 
   @override
+  Future<Result<Unit>> setFavorite(
+    String foodId, {
+    required bool favorite,
+  }) async {
+    if (favoriteFails) {
+      return const Failure('Offline');
+    }
+    favorites[foodId] = favorite;
+    return const Success(unit);
+  }
+
+  final favorites = <String, bool>{};
+  bool favoriteFails = false;
+
+  @override
   Future<Result<FoodItem>> ensureStored(FoodItem food) async => Success(food);
 
   @override
@@ -105,6 +120,23 @@ void main() {
         'Dal tadka',
       ]);
       expect(container.read(provider).selectedId, 'Roti');
+    });
+
+    test('star saves at once; a failure puts it back', () async {
+      repo.answer('', Success([_food('Roti'), _food('Dal tadka')]));
+      await pumpEventQueue();
+      final notifier = container.read(provider.notifier);
+      bool starred(String id) =>
+          container.read(provider).foods.firstWhere((f) => f.id == id).favorite;
+
+      expect(await notifier.toggleFavorite('Roti'), isNull);
+      expect(starred('Roti'), isTrue);
+      expect(repo.favorites['Roti'], isTrue);
+
+      repo.favoriteFails = true;
+      expect(await notifier.toggleFavorite('Roti'), 'Offline');
+      expect(starred('Roti'), isTrue);
+      expect(repo.favorites['Roti'], isTrue);
     });
 
     test('a slow older search cannot overwrite a newer one', () async {

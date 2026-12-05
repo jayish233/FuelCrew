@@ -1,22 +1,111 @@
+import 'package:fuelcrew/app/env.dart';
+import 'package:fuelcrew/core/format.dart';
+import 'package:fuelcrew/core/result.dart';
+import 'package:fuelcrew/features/progress/domain/progress_builder.dart';
 import 'package:fuelcrew/features/progress/domain/progress_snapshot.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'progress_repository.g.dart';
 
 abstract class ProgressRepository {
-  ProgressSnapshot forRange(ProgressRange range);
+  Future<Result<ProgressSnapshot>> load(ProgressRange range);
+
+  /// Today's weigh-in; a second one today replaces the first.
+  Future<Result<Unit>> logWeight(double kg);
 }
 
 final class FixtureProgressRepository implements ProgressRepository {
   const FixtureProgressRepository();
 
   @override
-  ProgressSnapshot forRange(ProgressRange range) {
-    return switch (range) {
-      ProgressRange.week => _week,
-      ProgressRange.month => _month,
-      ProgressRange.all => _all,
-    };
+  Future<Result<ProgressSnapshot>> load(ProgressRange range) async =>
+      Success(switch (range) {
+        ProgressRange.week => _week,
+        ProgressRange.month => _month,
+        ProgressRange.all => _all,
+      });
+
+  @override
+  Future<Result<Unit>> logWeight(double kg) async =>
+      const Failure('Backend not connected');
+}
+
+/// Reads the user's own `daily_summaries` and `weight_logs` (RLS also lets
+/// crewmates' rows through, so every query filters on the user).
+final class SupabaseProgressRepository implements ProgressRepository {
+  SupabaseProgressRepository(this._client);
+
+  final SupabaseClient _client;
+
+  @override
+  Future<Result<ProgressSnapshot>> load(ProgressRange range) => _guard((
+    uid,
+  ) async {
+    final now = DateTime.now();
+    final from = fetchFrom(range, now);
+    final summaries = await _client
+        .from('daily_summaries')
+        .select('log_date, kcal, protein_g, hit_kcal')
+        .eq('user_id', uid)
+        .gte('log_date', isoDay(from))
+        .lte('log_date', isoDay(now));
+    final weights = await _client
+        .from('weight_logs')
+        .select('log_date, weight_kg')
+        .eq('user_id', uid)
+        .gte('log_date', isoDay(DateTime(from.year, from.month, from.day - 6)))
+        .lte('log_date', isoDay(now));
+    final profile = await _client
+        .from('profiles')
+        .select('kcal_target')
+        .eq('id', uid)
+        .single();
+    return buildProgress(
+      range: range,
+      now: now,
+      days: [
+        for (final row in summaries)
+          (
+            day: DateTime.parse(row['log_date'] as String),
+            kcal: (row['kcal'] as num).toDouble(),
+            protein: (row['protein_g'] as num).toDouble(),
+            hitKcal: row['hit_kcal'] as bool,
+          ),
+      ],
+      weights: [
+        for (final row in weights)
+          (
+            day: DateTime.parse(row['log_date'] as String),
+            kg: (row['weight_kg'] as num).toDouble(),
+          ),
+      ],
+      kcalGoal: profile['kcal_target'] as int? ?? 0,
+    );
+  });
+
+  @override
+  Future<Result<Unit>> logWeight(double kg) => _guard((uid) async {
+    await _client.from('weight_logs').upsert({
+      'user_id': uid,
+      'log_date': isoDay(DateTime.now()),
+      'weight_kg': kg,
+    }, onConflict: 'user_id,log_date');
+    return unit;
+  });
+
+  Future<Result<T>> _guard<T>(Future<T> Function(String uid) run) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) {
+      return const Failure('Not signed in');
+    }
+    try {
+      return Success(await run(uid));
+    } on PostgrestException catch (e) {
+      return Failure(e.message);
+    } on Exception {
+      return const Failure('Network error. Try again.');
+    }
   }
 }
 
@@ -80,8 +169,7 @@ const _all = ProgressSnapshot(
   ],
 );
 
-/// Fixture seam. Claude Code replaces this body with daily_summaries.
 @Riverpod(keepAlive: true)
-ProgressRepository progressRepository(Ref ref) {
-  return const FixtureProgressRepository();
-}
+ProgressRepository progressRepository(Ref ref) => Env.hasSupabase
+    ? SupabaseProgressRepository(Supabase.instance.client)
+    : const FixtureProgressRepository();

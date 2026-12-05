@@ -37,6 +37,9 @@ class CrewController extends _$CrewController {
   Future<String?> join(String code) =>
       _thenReload(ref.read(crewRepositoryProvider).joinCrew(code.trim()));
 
+  Future<String?> leave() =>
+      _thenReload(ref.read(crewRepositoryProvider).leaveCrew());
+
   /// Always returns a message to toast: the confirmation or the reason.
   Future<String> nudge(CrewMember member) async {
     final result = await ref.read(crewRepositoryProvider).nudge(member.id);

@@ -34,7 +34,7 @@
 | Barcode | `mobile_scanner` | Fast, free |
 | Camera / image | `image_picker` + `flutter_image_compress` | Capture plate photo, shrink to ~1024 px JPEG before upload |
 | Charts | `fl_chart` | Ring & line/bar charts |
-| Push | `firebase_messaging` (FCM only) | Nudges & reminders |
+| Push | `flutter_local_notifications` (meal reminders, on device); `firebase_messaging` (FCM) for nudges, not added until a Firebase project exists | Reminders & nudges |
 | Fonts/Icons | `google_fonts` (Geist), `lucide_icons_flutter` | Matches design.md |
 
 ## 3. Folder structure (feature-first)
@@ -110,25 +110,26 @@ daily_summaries (user_id uuid, log_date date, kcal numeric, protein_g numeric, m
 -- Consistency score (app, crew/domain/consistency.dart): (days logged + kcal hits + protein hits) / 21, last 7 days.
 nudges (id uuid pk, from_user uuid, to_user uuid, nudge_day date default IST today, created_at,
         unique(from_user, to_user, nudge_day))   -- 1 per friend per day; also the activity feed
+crew_join_failures (user_id uuid, failed_at timestamptz)   -- wrong invite codes; 10 per rolling hour
 ```
 
 **Indexes:** `food_logs(user_id, log_date)`, `food_logs(food_id)`, GIN on `foods.search`, `crew_members(user_id)`.
 
-**RPC:** `recent_foods(max_rows)` (security invoker) returns the caller's most recently logged foods for the Recents tab.
+**RPC:** `recent_foods(max_rows)` (security invoker) returns the caller's most recently logged foods for the Recents tab. `crew_profiles()` returns `id, display_name, avatar_url` for the caller's crew (the only way to read a crewmate's profile). `leave_crew()` removes the caller; an after-delete trigger on `crew_members` hands ownership to the longest-standing member or deletes an empty crew (also on account deletion). Changing `kcal_target`/`protein_g` re-scores the last 8 days of `daily_summaries`; older days keep their flags.
 
-**Offline:** Drift mirrors `food_logs` and `water_logs` (`synced` flag); `services/sync_queue.dart` upserts pending rows on `client_id` / `(user_id, log_date)`.
+**Offline:** Drift mirrors `food_logs` and `water_logs` (`synced` flag); `services/sync_queue.dart` upserts pending rows on `client_id` / `(user_id, log_date)`, then (`sync()`, on sign-in and app resume) pulls the user's own server rows from the last 30 days, so logs from another phone appear. Pulled rows never replace local ones: known `client_id`s are skipped and water only overwrites days with no pending tap. Log deletes are not synced (the app has no delete yet). Favorites are online-only: the star on a food row writes `favorites` directly and reverts with a toast on failure.
 
 **Account deletion:** `delete_my_account()` (security definer, `authenticated` only) deletes the caller's `auth.users` row; every user-owned table must `references auth.users on delete cascade` so rows go with it.
 
 **Macros are snapshotted** into `food_logs` so editing a food never rewrites history.
 
 ## 5. Security (RLS)
-- `profiles`: read own + crewmates (via `is_crewmate(uid)` SQL function); write own. Helpers `my_crew_id()`, `is_crewmate(uid)`, `can_see_meals(uid)` are security definer so policies do not recurse.
+- `profiles`: read and write own row only. Crewmates see name + avatar through `crew_profiles()`; body stats and `fcm_token` stay private. Helpers `my_crew_id()`, `is_crewmate(uid)`, `can_see_meals(uid)` are security definer so policies do not recurse.
 - `food_logs`, `weight_logs`, `water_logs`: write own; read own + crewmates' when their `share_mode = 'full'` (the default).
 - Storage `meal-photos`: path `uid/…`; write own folder; read own + crewmates (same rule).
 - `daily_summaries`: read own + crewmates (powers leaderboard without exposing meals).
 - `foods`: read global rows (`seed`/`off`, `crew_id is null`), own custom foods, and crewmates' custom foods (`is_crewmate(created_by)`; `crew_id` is unused); insert by authenticated as self (`custom`/`off` only); update own custom foods.
-- `crews`/`crew_members`: create only via `create_crew(name)` and join only via `join_crew(code)` (both security definer; any authenticated user; fail if the caller is already in a crew).
+- `crews`/`crew_members`: create only via `create_crew(name)`, join only via `join_crew(code)`, leave only via `leave_crew()` (all security definer; any authenticated user; create/join fail if the caller is already in a crew). A wrong code returns `null` and is recorded in `crew_join_failures` (RLS on, no policies); the 11th wrong code within an hour raises.
 - `nudges`: read by sender, recipient and both-in-my-crew; insert only through `send_nudge()`.
 - Secrets (`GEMINI_API_KEY`, `FCM_SERVICE_ACCOUNT`) set with `supabase secrets set` — only in Edge Function env, never in the app or git.
 
@@ -153,7 +154,11 @@ nudges (id uuid pk, from_user uuid, to_user uuid, nudge_day date default IST tod
 
 **Nudge** — app calls Edge Function `send-nudge` `{to}` → function calls `send_nudge(to)` as the user (crewmate check; the unique row enforces the daily limit, `PT429` → HTTP 429) → if `FCM_SERVICE_ACCOUNT` is set and the recipient has `fcm_token`, sends an FCM HTTP v1 push. A failed push keeps the nudge.
 
-**Streaks & reminders** — `pg_cron` nightly job computes streaks; meal reminders scheduled locally on device.
+**Streaks & reminders** — streaks are computed in the app from logged days (Today from Drift, the Crew board from crewmates' `daily_summaries`, one year back); meal reminders scheduled locally on device (`services/notifications.dart`, `flutter_local_notifications`, daily at local time, no backend; FCM is not wired until a Firebase project exists).
+
+**Progress** — `SupabaseProgressRepository` reads the user's own `daily_summaries` (from the range start, up to a year for All), `weight_logs` (6 extra days for the 7-day average) and `profiles.kcal_target`; `buildProgress()` (`progress/domain/progress_builder.dart`, pure, tested) makes the stat tiles, bars (Week daily, Month weekly averages, All monthly averages) and the weight line. Today is excluded from averages and adherence. "Log weight" upserts today's `weight_logs` row.
+
+**Crew activity feed** — the last 7 days of crew nudges plus one line per person-day that hit a goal (`daily_summaries.hit_*`), newest first, at most 20 (`crewFeed()` in `crew/domain/consistency.dart`).
 
 ## 7. Nutrition logic (`services/nutrition_calculator.dart`, pure & unit-tested)
 - BMR (Mifflin–St Jeor): men `10w + 6.25h − 5a + 5`, women `… − 161`.

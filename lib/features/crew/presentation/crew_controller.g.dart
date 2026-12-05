@@ -36,7 +36,7 @@ final class CrewControllerProvider
   CrewController create() => CrewController();
 }
 
-String _$crewControllerHash() => r'2e0d8dbddfaf11e4dc5fa6fc35d70f7e67e72625';
+String _$crewControllerHash() => r'56b998264ca58f0b4fe5a273933c68aea36db839';
 
 /// The signed-in user's crew; `null` data means they are not in one yet.
 

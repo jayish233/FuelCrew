@@ -17,6 +17,9 @@ abstract class CrewRepository {
 
   Future<Result<Unit>> joinCrew(String code);
 
+  /// Leaves the crew; ownership passes on, an empty crew is deleted.
+  Future<Result<Unit>> leaveCrew();
+
   /// One nudge per crewmate per day; the second returns the limit message.
   Future<Result<Unit>> nudge(String memberId);
 }
@@ -33,6 +36,10 @@ final class FixtureCrewRepository implements CrewRepository {
 
   @override
   Future<Result<Unit>> joinCrew(String code) async =>
+      const Failure('Backend not connected');
+
+  @override
+  Future<Result<Unit>> leaveCrew() async =>
       const Failure('Backend not connected');
 
   @override
@@ -125,39 +132,35 @@ final class SupabaseCrewRepository implements CrewRepository {
         .from('crew_members')
         .select('user_id, role')
         .order('joined_at', ascending: true);
-    final ids = [for (final m in members) m['user_id'] as String];
-    final profiles = await _client
-        .from('profiles')
-        .select('id, display_name')
-        .inFilter('id', ids);
+    // Name and avatar only: crewmates cannot read each other's profiles.
+    final profiles = await _client.rpc<List<dynamic>>('crew_profiles');
     final names = {
-      for (final p in profiles)
+      for (final p in profiles.cast<Map<String, dynamic>>())
         p['id'] as String: (p['display_name'] as String?) ?? '',
     };
     // RLS returns only own + crewmates' rows; one row per logged day.
+    // shortcut: streaks look back one year; widen the window if anyone gets close.
     final now = DateTime.now();
-    final from = DateTime(
-      now.year,
-      now.month,
-      now.day - (Consistency.windowDays - 1),
-    );
     final summaries = await _client
         .from('daily_summaries')
         .select('user_id, log_date, hit_kcal, hit_protein')
-        .gte('log_date', isoDay(from))
+        .gte('log_date', isoDay(DateTime(now.year - 1, now.month, now.day)))
         .lte('log_date', isoDay(now));
     final days = [
       for (final s in summaries)
         (
           userId: s['user_id'] as String,
+          day: DateTime.parse(s['log_date'] as String),
           hitKcal: s['hit_kcal'] as bool,
           hitProtein: s['hit_protein'] as bool,
         ),
     ];
-    final loggedToday = {
-      for (final s in summaries)
-        if (s['log_date'] == isoDay(now)) s['user_id'] as String,
-    };
+    final week = weekOf(days, now);
+    final from = DateTime(
+      now.year,
+      now.month,
+      now.day - (Consistency.windowDays - 1),
+    );
     final nudges = await _client
         .from('nudges')
         .select('id, from_user, to_user, created_at')
@@ -167,7 +170,7 @@ final class SupabaseCrewRepository implements CrewRepository {
     String who(Object? id) => id == uid ? 'You' : names[id] ?? 'Someone';
     final ranked = rankByConsistency(
       members,
-      (m) => Consistency.of(m['user_id'] as String, days),
+      (m) => Consistency.of(m['user_id'] as String, week),
     );
     return CrewSnapshot(
       name: crew['name'] as String,
@@ -179,25 +182,28 @@ final class SupabaseCrewRepository implements CrewRepository {
             rank: i + 1,
             uid: uid,
             name: names[m['user_id']] ?? '',
-            week: Consistency.of(m['user_id'] as String, days),
-            loggedToday: loggedToday.contains(m['user_id']),
-          ),
-      ],
-      // shortcut: nudges only; goal highlights from daily_summaries can join.
-      activity: [
-        for (final n in nudges)
-          CrewActivity(
-            id: n['id'] as String,
-            text:
-                '${who(n['from_user'])} nudged '
-                '${n['to_user'] == uid ? 'you' : who(n['to_user'])}',
-            timeLabel: relativeTime(
-              DateTime.parse(n['created_at'] as String).toLocal(),
-              now,
+            week: Consistency.of(m['user_id'] as String, week),
+            streak: streakOf(m['user_id'] as String, days, now),
+            loggedToday: week.any(
+              (d) => d.userId == m['user_id'] && isoDay(d.day) == isoDay(now),
             ),
-            tone: 'muted',
           ),
       ],
+      activity: crewFeed(
+        nudges: [
+          for (final n in nudges)
+            (
+              id: n['id'] as String,
+              text:
+                  '${who(n['from_user'])} nudged '
+                  '${n['to_user'] == uid ? 'you' : who(n['to_user'])}',
+              at: DateTime.parse(n['created_at'] as String).toLocal(),
+            ),
+        ],
+        week: week,
+        nameOf: who,
+        now: now,
+      ),
     );
   });
 
@@ -209,7 +215,20 @@ final class SupabaseCrewRepository implements CrewRepository {
 
   @override
   Future<Result<Unit>> joinCrew(String code) => _guard((_) async {
-    await _client.rpc<String>('join_crew', params: {'p_code': code});
+    // A wrong code returns null so the server can count it (10 per hour).
+    final id = await _client.rpc<String?>(
+      'join_crew',
+      params: {'p_code': code},
+    );
+    if (id == null) {
+      throw const _Refused('No crew with that code');
+    }
+    return unit;
+  });
+
+  @override
+  Future<Result<Unit>> leaveCrew() => _guard((_) async {
+    await _client.rpc<void>('leave_crew');
     return unit;
   });
 
@@ -221,9 +240,7 @@ final class SupabaseCrewRepository implements CrewRepository {
       // The function answers {error: "..."}, e.g. the 1-a-day limit (429).
       final details = e.details;
       final message = details is Map ? details['error'] : null;
-      throw _NudgeFailed(
-        message is String ? message : 'Could not send the nudge',
-      );
+      throw _Refused(message is String ? message : 'Could not send the nudge');
     }
     return unit;
   });
@@ -234,6 +251,7 @@ final class SupabaseCrewRepository implements CrewRepository {
     required String uid,
     required String name,
     required Consistency week,
+    required int streak,
     required bool loggedToday,
   }) {
     final id = row['user_id'] as String;
@@ -243,7 +261,7 @@ final class SupabaseCrewRepository implements CrewRepository {
       initials: initialsOf(name),
       rank: rank,
       score: week.score,
-      detail: week.detail,
+      detail: streak > 1 ? '${week.detail} · $streak-day streak' : week.detail,
       needsNudge: id != uid && !loggedToday,
       isYou: id == uid,
     );
@@ -258,7 +276,7 @@ final class SupabaseCrewRepository implements CrewRepository {
       return Success(await run(uid));
     } on PostgrestException catch (e) {
       return Failure(e.message);
-    } on _NudgeFailed catch (e) {
+    } on _Refused catch (e) {
       return Failure(e.message);
     } on Exception {
       return const Failure('Network error. Try again.');
@@ -266,8 +284,8 @@ final class SupabaseCrewRepository implements CrewRepository {
   }
 }
 
-final class _NudgeFailed implements Exception {
-  const _NudgeFailed(this.message);
+final class _Refused implements Exception {
+  const _Refused(this.message);
 
   final String message;
 }

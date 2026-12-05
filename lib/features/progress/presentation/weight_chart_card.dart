@@ -4,6 +4,7 @@ import 'package:fuelcrew/app/theme/tokens.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/features/progress/domain/progress_snapshot.dart';
+import 'package:fuelcrew/features/progress/presentation/log_weight_button.dart';
 
 class WeightChartCard extends StatelessWidget {
   const WeightChartCard({required this.snapshot, super.key});
@@ -28,48 +29,54 @@ class WeightChartCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.s8),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: snapshot.weightKg.toStringAsFixed(1),
-                  style: context.type.display,
-                ),
-                TextSpan(text: '  kg · 7-day avg', style: context.type.small),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.s12),
-          SizedBox(
-            height: 140,
-            child: LineChart(
-              LineChartData(
-                minY: _min(snapshot) - 0.4,
-                maxY: _max(snapshot) + 0.4,
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (value) =>
-                      FlLine(color: colors.border, strokeWidth: 1),
-                ),
-                titlesData: const FlTitlesData(show: false),
-                borderData: FlBorderData(show: false),
-                lineTouchData: const LineTouchData(enabled: false),
-                lineBarsData: [
-                  _line(
-                    snapshot.weightSeries,
-                    colors.mutedForeground,
-                    showLastDot: false,
+          if (snapshot.weightSeries.isEmpty)
+            Text('No weigh-ins in this range yet', style: context.type.body)
+          else ...[
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: snapshot.weightKg.toStringAsFixed(1),
+                    style: context.type.display,
                   ),
-                  _line(
-                    snapshot.weightAverage,
-                    colors.accent,
-                    showLastDot: true,
-                  ),
+                  TextSpan(text: '  kg · 7-day avg', style: context.type.small),
                 ],
               ),
-              duration: motion ? AppMotion.ring : Duration.zero,
             ),
-          ),
+            const SizedBox(height: AppSpace.s12),
+            SizedBox(
+              height: 140,
+              child: LineChart(
+                LineChartData(
+                  minY: _min(snapshot) - 0.4,
+                  maxY: _max(snapshot) + 0.4,
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (value) =>
+                        FlLine(color: colors.border, strokeWidth: 1),
+                  ),
+                  titlesData: const FlTitlesData(show: false),
+                  borderData: FlBorderData(show: false),
+                  lineTouchData: const LineTouchData(enabled: false),
+                  lineBarsData: [
+                    _line(
+                      snapshot.weightSeries,
+                      colors.mutedForeground,
+                      showLastDot: false,
+                    ),
+                    _line(
+                      snapshot.weightAverage,
+                      colors.accent,
+                      showLastDot: true,
+                    ),
+                  ],
+                ),
+                duration: motion ? AppMotion.ring : Duration.zero,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpace.s12),
+          const LogWeightButton(),
         ],
       ),
     );

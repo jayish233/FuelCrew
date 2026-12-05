@@ -8,6 +8,7 @@ import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_tabs.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/profile/domain/user_profile.dart';
+import 'package:fuelcrew/features/profile/presentation/meal_reminders_sheet.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_builder.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_controller.dart';
 import 'package:fuelcrew/features/profile/presentation/theme_controller.dart';
@@ -137,9 +138,7 @@ class ProfileScreen extends ConsumerWidget {
         AppButton(
           label: 'Meal reminders',
           variant: AppButtonVariant.ghost,
-          onPressed: () {
-            showAppToast(context, 'Reminders need the backend');
-          },
+          onPressed: () => showMealRemindersSheet(context),
         ),
         const SizedBox(height: AppSpace.s8),
         AppButton(

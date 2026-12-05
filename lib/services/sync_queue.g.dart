@@ -52,4 +52,4 @@ final class SyncQueueProvider
   }
 }
 
-String _$syncQueueHash() => r'2359578f91ba60b13ecee9188abcc0eaba2655f3';
+String _$syncQueueHash() => r'c720672f9844f350b63931424d57b0e0a0199b3e';

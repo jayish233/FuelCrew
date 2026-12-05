@@ -4,18 +4,21 @@ import 'package:fuelcrew/core/format.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_badge.dart';
 import 'package:fuelcrew/features/food/domain/food_item.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class FoodResultTile extends StatelessWidget {
   const FoodResultTile({
     required this.food,
     required this.selected,
     required this.onTap,
+    required this.onStar,
     super.key,
   });
 
   final FoodItem food;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onStar;
 
   @override
   Widget build(BuildContext context) {
@@ -59,10 +62,38 @@ class FoodResultTile extends StatelessWidget {
                       Text('kcal / 100 g', style: context.type.small),
                   ],
                 ),
+                const SizedBox(width: AppSpace.s4),
+                _Star(on: food.favorite, onPressed: onStar),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Star extends StatelessWidget {
+  const _Star({required this.on, required this.onPressed});
+
+  final bool on;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: on ? 'Remove from favorites' : 'Add to favorites',
+      constraints: const BoxConstraints.tightFor(
+        width: AppSize.touch,
+        height: AppSize.touch,
+      ),
+      icon: Icon(
+        // Lucide has no filled star; the starred state is the brighter color.
+        LucideIcons.star,
+        size: AppSize.icon,
+        color: on ? colors.foreground : colors.mutedForeground,
       ),
     );
   }

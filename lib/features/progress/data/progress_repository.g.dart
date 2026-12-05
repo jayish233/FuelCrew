@@ -8,12 +8,9 @@ part of 'progress_repository.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Fixture seam. Claude Code replaces this body with daily_summaries.
 
 @ProviderFor(progressRepository)
 final progressRepositoryProvider = ProgressRepositoryProvider._();
-
-/// Fixture seam. Claude Code replaces this body with daily_summaries.
 
 final class ProgressRepositoryProvider
     extends
@@ -23,7 +20,6 @@ final class ProgressRepositoryProvider
           ProgressRepository
         >
     with $Provider<ProgressRepository> {
-  /// Fixture seam. Claude Code replaces this body with daily_summaries.
   ProgressRepositoryProvider._()
     : super(
         from: null,
@@ -59,4 +55,4 @@ final class ProgressRepositoryProvider
 }
 
 String _$progressRepositoryHash() =>
-    r'760b3daa89265c8b9345df0eaa11704a8c937e10';
+    r'712db0c904de157b6a541e2ae0c3d2ba60cb6734';

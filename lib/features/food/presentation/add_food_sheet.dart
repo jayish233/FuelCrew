@@ -91,6 +91,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
               foods: state.foods,
               selectedId: state.selectedId,
               onSelect: notifier.selectFood,
+              onStar: _toggleFavorite,
             ),
           ),
           if (selected != null) ...[
@@ -119,6 +120,15 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     final error = await ref
         .read(addFoodControllerProvider(widget.meal).notifier)
         .lookupBarcode(code);
+    if (error != null && mounted) {
+      showAppToast(context, error);
+    }
+  }
+
+  Future<void> _toggleFavorite(String id) async {
+    final error = await ref
+        .read(addFoodControllerProvider(widget.meal).notifier)
+        .toggleFavorite(id);
     if (error != null && mounted) {
       showAppToast(context, error);
     }
@@ -252,11 +262,13 @@ class _Results extends StatelessWidget {
     required this.foods,
     required this.selectedId,
     required this.onSelect,
+    required this.onStar,
   });
 
   final List<FoodItem> foods;
   final String? selectedId;
   final ValueChanged<String> onSelect;
+  final ValueChanged<String> onStar;
 
   @override
   Widget build(BuildContext context) {
@@ -273,6 +285,7 @@ class _Results extends StatelessWidget {
             food: food,
             selected: food.id == selectedId,
             onTap: () => onSelect(food.id),
+            onStar: () => onStar(food.id),
           ),
       ],
     );

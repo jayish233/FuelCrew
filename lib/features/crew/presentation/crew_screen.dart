@@ -11,6 +11,7 @@ import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/crew/domain/crew_snapshot.dart';
 import 'package:fuelcrew/features/crew/presentation/crew_controller.dart';
 import 'package:fuelcrew/features/crew/presentation/crew_setup.dart';
+import 'package:fuelcrew/features/crew/presentation/leave_crew_button.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CrewScreen extends ConsumerWidget {
@@ -86,6 +87,8 @@ class _CrewView extends StatelessWidget {
         _Leaderboard(members: crew.members),
         const SizedBox(height: AppSpace.s12),
         _Activity(items: crew.activity),
+        const SizedBox(height: AppSpace.s12),
+        const LeaveCrewButton(),
       ],
     );
   }

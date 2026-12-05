@@ -29,6 +29,9 @@ abstract class FoodRepository {
   /// `food_id`. Foods already stored are returned unchanged.
   Future<Result<FoodItem>> ensureStored(FoodItem food);
 
+  /// Stars or unstars a stored food (call [ensureStored] first).
+  Future<Result<Unit>> setFavorite(String foodId, {required bool favorite});
+
   /// Sends a plate photo to the `scan-food` Edge Function. Never logs.
   Future<Result<List<ScanItem>>> scanPhoto(Uint8List image, String mime);
 
@@ -215,6 +218,12 @@ final class FixtureFoodRepository implements FoodRepository {
   Future<Result<FoodItem>> ensureStored(FoodItem food) async => Success(food);
 
   @override
+  Future<Result<Unit>> setFavorite(
+    String foodId, {
+    required bool favorite,
+  }) async => const Success(unit);
+
+  @override
   Future<Result<List<ScanItem>>> scanPhoto(
     Uint8List image,
     String mime,
@@ -282,7 +291,11 @@ final class SupabaseFoodRepository implements FoodRepository {
         request = request.textSearch('search', tsQuery, config: 'simple');
       }
       final rows = await request.order('name', ascending: true).limit(50);
-      return Success(rows.map(_toFood).toList());
+      final starred = await _favoriteIds();
+      return Success([
+        for (final row in rows)
+          _toFood(row).copyWith(favorite: starred.contains(row['id'])),
+      ]);
     } on PostgrestException catch (e) {
       return Failure(e.message);
     } on Exception {
@@ -388,9 +401,11 @@ final class SupabaseFoodRepository implements FoodRepository {
   Future<List<FoodItem>> _listTab(FoodTab tab) async {
     if (tab == FoodTab.recents) {
       final rows = await _client.rpc<List<dynamic>>('recent_foods');
+      final starred = await _favoriteIds();
       return [
-        for (final row in rows)
-          _toFood(row as Map<String, dynamic>).copyWith(recent: true),
+        for (final row in rows.cast<Map<String, dynamic>>())
+          _toFood(row)
+              .copyWith(recent: true, favorite: starred.contains(row['id'])),
       ];
     }
     final rows = await _client
@@ -402,6 +417,33 @@ final class SupabaseFoodRepository implements FoodRepository {
         if (row['foods'] case final Map<String, dynamic> food)
           _toFood(food).copyWith(favorite: true),
     ];
+  }
+
+  /// RLS returns only the caller's favorites.
+  Future<Set<String>> _favoriteIds() async {
+    final rows = await _client.from('favorites').select('food_id');
+    return {for (final row in rows) row['food_id'] as String};
+  }
+
+  @override
+  Future<Result<Unit>> setFavorite(
+    String foodId, {
+    required bool favorite,
+  }) async {
+    try {
+      if (favorite) {
+        await _client.from('favorites').upsert({
+          'food_id': foodId,
+        }, ignoreDuplicates: true);
+      } else {
+        await _client.from('favorites').delete().eq('food_id', foodId);
+      }
+      return const Success(unit);
+    } on PostgrestException catch (e) {
+      return Failure(e.message);
+    } on Exception {
+      return const Failure("Couldn't update favorites. Check your connection.");
+    }
   }
 
   /// Recents and favorites are short lists, so filter them on the phone.

@@ -44,6 +44,10 @@ final class _FakeFoods implements FoodRepository {
       throw UnimplementedError();
 
   @override
+  Future<Result<Unit>> setFavorite(String foodId, {required bool favorite}) =>
+      throw UnimplementedError();
+
+  @override
   Future<Result<FoodItem>> ensureStored(FoodItem food) =>
       throw UnimplementedError();
 }

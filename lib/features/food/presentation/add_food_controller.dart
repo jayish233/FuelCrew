@@ -91,6 +91,50 @@ class AddFoodController extends _$AddFoodController {
     }
   }
 
+  /// Stars at once, then saves; a failure puts the star back and returns the
+  /// message to toast. Open Food Facts results are stored first.
+  Future<String?> toggleFavorite(String id) async {
+    final food = state.foods.where((f) => f.id == id).firstOrNull;
+    if (food == null) {
+      return null;
+    }
+    final starred = !food.favorite;
+    _replace(id, food.copyWith(favorite: starred));
+    final repo = ref.read(foodRepositoryProvider);
+    final stored = await repo.ensureStored(food);
+    final result = switch (stored) {
+      Success(:final value) => await repo.setFavorite(
+        value.id,
+        favorite: starred,
+      ),
+      Failure(:final message) => Failure<Unit>(message),
+    };
+    if (!ref.mounted) {
+      return null;
+    }
+    if (result case Failure(:final message)) {
+      _replace(id, food);
+      return message;
+    }
+    if (stored case Success(:final value) when value.id != id) {
+      // An OFF result now has its `foods` id; keep the selection on it.
+      _replace(id, value.copyWith(favorite: starred));
+      if (state.selectedId == id) {
+        state = state.copyWith(selectedId: value.id);
+      }
+    }
+    return null;
+  }
+
+  void _replace(String id, FoodItem food) {
+    state = state.copyWith(
+      foods: [
+        for (final f in state.foods)
+          if (f.id == id) food else f,
+      ],
+    );
+  }
+
   /// Open Food Facts results are saved into `foods` before logging.
   Future<Result<FoodItem>> ensureStored(FoodItem food) =>
       ref.read(foodRepositoryProvider).ensureStored(food);
