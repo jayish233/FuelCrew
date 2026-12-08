@@ -16,6 +16,9 @@ abstract class TodayData with _$TodayData {
 
     /// kcal of the days before today, yesterday first; null = nothing logged.
     @Default(<double?>[]) List<double?> recentDaysKcal,
+
+    /// Logs from the [repeatDays] days before today, for "repeat a meal".
+    @Default(<FoodLog>[]) List<FoodLog> recentLogs,
   }) = _TodayData;
 
   factory TodayData.fromJson(Map<String, Object?> json) =>
@@ -38,7 +41,25 @@ extension TodayDataTotals on TodayData {
   double kcalFor(MealType meal) {
     return logsFor(meal).fold(0, (sum, log) => sum + log.kcal);
   }
+
+  /// [meal] as logged on the latest earlier day in [recentLogs], or empty.
+  List<FoodLog> previousMeal(MealType meal) {
+    final earlier = recentLogs.where((log) => log.meal == meal).toList();
+    if (earlier.isEmpty) {
+      return const [];
+    }
+    final last = earlier
+        .map((log) => log.logDate)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    return [
+      for (final log in earlier)
+        if (log.logDate == last) log,
+    ];
+  }
 }
+
+/// How far back "repeat a meal" looks.
+const repeatDays = 7;
 
 /// Consecutive logged days ending today, or ending yesterday if today has no
 /// log yet (the streak is still alive until the day is over).

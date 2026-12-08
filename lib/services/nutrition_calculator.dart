@@ -130,6 +130,25 @@ ScaledAmount amountForGrams({
   );
 }
 
+/// Inverse of [amountForGrams]: one serving's totals as per-100 g values,
+/// for custom foods entered as "1 plate = 350 g, 520 kcal".
+ScaledAmount per100gFromServing({
+  required double grams,
+  required double kcal,
+  required double proteinG,
+  required double carbsG,
+  required double fatG,
+}) {
+  assert(grams > 0, 'a serving needs a weight');
+  final factor = 100 / grams;
+  return ScaledAmount(
+    kcal: kcal * factor,
+    proteinG: proteinG * factor,
+    carbsG: carbsG * factor,
+    fatG: fatG * factor,
+  );
+}
+
 double _bmr(NutritionInput input) => bmrFor(
   sex: input.sex,
   ageYears: input.ageYears,

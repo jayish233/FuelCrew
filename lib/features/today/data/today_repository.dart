@@ -132,6 +132,23 @@ final class FixtureTodayRepository implements TodayRepository {
           source: 'search',
         ),
       ],
+      // Yesterday's dinner, so "Repeat" shows without a backend.
+      recentLogs: [
+        FoodLog(
+          id: 'log-koshari',
+          clientId: 'e2b47c90-3d1a-4f6e-8a25-9c0d7e1f4a53',
+          logDate: DateTime(2026, 12, 3),
+          meal: MealType.dinner,
+          label: 'Koshari',
+          servingLabel: '1 plate',
+          grams: 350,
+          kcal: 525,
+          proteinG: 17.5,
+          carbsG: 87.5,
+          fatG: 10.5,
+          source: 'search',
+        ),
+      ],
     );
   }
 }
@@ -250,9 +267,24 @@ final class LocalTodayRepository implements TodayRepository {
     return empty.copyWith(
       streakDays: streakDays(logged, day),
       waterGlasses: water?.glasses ?? 0,
-      logs: [for (final row in rows) _toLog(row, day)],
+      logs: [for (final row in rows) _toLog(row)],
       recentDaysKcal: await _recentDaysKcal(uid, day),
+      recentLogs: await _recentLogs(uid, day),
     );
+  }
+
+  /// Logs from the [repeatDays] days before [day], oldest first.
+  Future<List<FoodLog>> _recentLogs(String uid, DateTime day) async {
+    final keys = [
+      for (var i = 1; i <= repeatDays; i++)
+        isoDay(DateTime(day.year, day.month, day.day - i)),
+    ];
+    final rows =
+        await (_db.select(_db.localFoodLogs)
+              ..where((t) => t.userId.equals(uid) & t.logDate.isIn(keys))
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
+    return [for (final row in rows) _toLog(row)];
   }
 
   /// Totals for the [lowIntakeDays] days before [day], yesterday first.
@@ -274,10 +306,10 @@ final class LocalTodayRepository implements TodayRepository {
     return [for (final key in keys) byDay[key]];
   }
 
-  static FoodLog _toLog(LocalFoodLog row, DateTime day) => FoodLog(
+  static FoodLog _toLog(LocalFoodLog row) => FoodLog(
     id: row.clientId,
     clientId: row.clientId,
-    logDate: day,
+    logDate: DateTime.parse(row.logDate), // "yyyy-MM-dd" = local midnight
     meal: MealType.values.byName(row.meal),
     label: row.label,
     servingLabel: row.servingLabel,

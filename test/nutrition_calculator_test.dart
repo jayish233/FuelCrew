@@ -115,4 +115,25 @@ void main() {
       expect(underBmrStreak([1200, 1100, 1000, 2500], bmr), isTrue);
     });
   });
+
+  test('per100gFromServing undoes amountForGrams', () {
+    final per100 = per100gFromServing(
+      grams: 350,
+      kcal: 525,
+      proteinG: 17.5,
+      carbsG: 87.5,
+      fatG: 10.5,
+    );
+    expect(per100.kcal, closeTo(150, 1e-9));
+    expect(per100.proteinG, closeTo(5, 1e-9));
+    final back = amountForGrams(
+      grams: 350,
+      kcalPer100g: per100.kcal,
+      proteinPer100g: per100.proteinG,
+      carbsPer100g: per100.carbsG,
+      fatPer100g: per100.fatG,
+    );
+    expect(back.kcal, closeTo(525, 1e-9));
+    expect(back.fatG, closeTo(10.5, 1e-9));
+  });
 }

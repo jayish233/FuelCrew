@@ -87,3 +87,15 @@ FoodLog logFromQuickAdd({
     source: 'quick_add',
   );
 }
+
+/// Copies an earlier meal onto [date] as new logs: fresh ids so each copy
+/// syncs as its own row; the photo stays with the original meal.
+List<FoodLog> repeatLogs(List<FoodLog> logs, DateTime date) => [
+  for (final log in logs)
+    log.copyWith(
+      id: newId(),
+      clientId: newId(),
+      logDate: date,
+      photoPath: null,
+    ),
+];

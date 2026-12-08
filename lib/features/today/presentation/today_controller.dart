@@ -51,8 +51,6 @@ class TodayController extends _$TodayController {
     return null;
   }
 
-  Future<String?> addLog(FoodLog log) => addLogs([log]);
-
   /// Returns a message to toast, or null on success.
   Future<String?> addLogs(List<FoodLog> logs) async {
     final result = await ref.read(todayRepositoryProvider).addLogs(logs);

@@ -30,6 +30,9 @@ abstract class FoodItem with _$FoodItem {
     @Default(false) bool favorite,
     @Default('seed') String source,
     String? barcode,
+
+    /// A custom food the signed-in user made, so they may edit or delete it.
+    @Default(false) bool mine,
   }) = _FoodItem;
 
   factory FoodItem.fromJson(Map<String, Object?> json) =>

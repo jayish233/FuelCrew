@@ -229,6 +229,15 @@ Done when: the second nudge to the same person on the same day returns a `Failur
 
 Landed: verified with `supabase db reset`, 20+ SQL checks as three users (privacy, limit and its reset, leave/transfer/delete, re-score), REST calls as two real users, and 79 passing Flutter tests. Still open: log deletes do not sync (no delete UI yet); the board counts only synced logs (crewmates can only see what reached the server); real-device magic link and FCM delivery (Step 13). Hosted deploy landed 5 Dec 2026 (see "Hosted project" below).
 
+### Custom foods and repeat meal (8 Dec 2026, after the gap fixes)
+
+- [x] "Create a food" at the end of the add-food results (alone when nothing matches): name, serving label + grams, kcal/protein/carbs/fat for that serving; `per100gFromServing()` in `nutrition_calculator.dart` stores per-100 g values in `foods` (`source = 'custom'`, crewmates see it, no migration). The new food is selected on top so it can be added at once. For dishes no database has (e.g. Egyptian home food); FuelCrew is not India-only.
+- [x] Repeat meal: `TodayData.recentLogs` (Drift, the 7 days before today); `previousMeal(meal)` = that meal on the latest earlier day; the sheet shows "Repeat yesterday · 3 items" and one tap logs `repeatLogs()` copies (new `client_id`s, original source, no photo).
+
+- [x] Edit and delete your own custom foods: pencil on the tile (only when `FoodItem.mine`, i.e. `created_by` = you), the same form in edit mode plus Delete with a confirm. Migration `20261208065822_custom_food_delete.sql` adds the delete-own-custom policy (update already existed). Deleting keeps past logs (`food_id` set null, snapshot kept) and drops favorites. Subtitles: "Your food" / "Crew food" / "Common foods" (seed rows no longer say "Indian staples"). The sample-data Today has yesterday's dinner so Repeat shows without a backend.
+
+Landed: 101 passing tests; `supabase db reset` applies the migration. Verified live on the local stack through `SupabaseFoodRepository` as two crewmates: create → crewmate sees "Crew food"; the crewmate's edit/delete are refused ("You can only edit/delete foods you made"); owner edit and delete work; the log keeps 525 kcal with `food_id` null; the favorite is gone; a seed food can't be deleted. Hosted: pushed 8 Dec 2026 (all 10 migrations applied).
+
 ### Step 12 — Progress
 
 - [x] `weight_logs` already exists (Step 4, own-row RLS). Add the crewmate read policy if Step 9 has not, and any indexes the charts need.

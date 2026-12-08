@@ -77,18 +77,75 @@ class AddFoodController extends _$AddFoodController {
       case Success(value: null):
         return 'No product found for $barcode';
       case Success(value: final FoodItem food):
-        _latest++; // a search still in flight must not replace this
-        _offTimer?.cancel();
-        state = state.copyWith(
-          foods: [food, ...state.foods.where((f) => f.id != food.id)],
-          selectedId: food.id,
-          servingLabel: food.servings.isEmpty
-              ? state.servingLabel
-              : food.servings.first.label,
-          scannedFoodId: food.id,
-        );
+        _showOnTop(food);
+        state = state.copyWith(scannedFoodId: food.id);
         return null;
     }
+  }
+
+  /// Saves a custom food and selects it. Returns a message to toast, or null.
+  Future<String?> createFood(FoodItem food) async {
+    final result = await ref.read(foodRepositoryProvider).createFood(food);
+    if (!ref.mounted) {
+      return null;
+    }
+    switch (result) {
+      case Failure(:final message):
+        return message;
+      case Success(value: final created):
+        _showOnTop(created);
+        return null;
+    }
+  }
+
+  /// Saves edits to one of the user's foods. Returns a message to toast, or
+  /// null.
+  Future<String?> updateFood(FoodItem food) async {
+    final result = await ref.read(foodRepositoryProvider).updateFood(food);
+    if (!ref.mounted) {
+      return null;
+    }
+    switch (result) {
+      case Failure(:final message):
+        return message;
+      case Success(value: final saved):
+        final old = state.foods.where((f) => f.id == food.id).firstOrNull;
+        _replace(food.id, saved.copyWith(favorite: old?.favorite ?? false));
+        final serving = servingFor(saved, state.servingLabel).label;
+        state = state.copyWith(servingLabel: serving);
+        return null;
+    }
+  }
+
+  /// Deletes one of the user's foods. Returns a message to toast, or null.
+  Future<String?> deleteFood(String id) async {
+    final result = await ref.read(foodRepositoryProvider).deleteFood(id);
+    if (!ref.mounted) {
+      return null;
+    }
+    if (result case Failure(:final message)) {
+      return message;
+    }
+    final foods = state.foods.where((f) => f.id != id).toList();
+    state = state.copyWith(
+      foods: foods,
+      selectedId: state.selectedId == id
+          ? foods.firstOrNull?.id
+          : state.selectedId,
+    );
+    return null;
+  }
+
+  void _showOnTop(FoodItem food) {
+    _latest++; // a search still in flight must not replace this
+    _offTimer?.cancel();
+    state = state.copyWith(
+      foods: [food, ...state.foods.where((f) => f.id != food.id)],
+      selectedId: food.id,
+      servingLabel: food.servings.isEmpty
+          ? state.servingLabel
+          : food.servings.first.label,
+    );
   }
 
   /// Stars at once, then saves; a failure puts the star back and returns the

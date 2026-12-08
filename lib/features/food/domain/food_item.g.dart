@@ -33,6 +33,7 @@ _FoodItem _$FoodItemFromJson(Map<String, dynamic> json) => _FoodItem(
   favorite: json['favorite'] as bool? ?? false,
   source: json['source'] as String? ?? 'seed',
   barcode: json['barcode'] as String?,
+  mine: json['mine'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$FoodItemToJson(_FoodItem instance) => <String, dynamic>{
@@ -49,4 +50,5 @@ Map<String, dynamic> _$FoodItemToJson(_FoodItem instance) => <String, dynamic>{
   'favorite': instance.favorite,
   'source': instance.source,
   'barcode': instance.barcode,
+  'mine': instance.mine,
 };

@@ -12,6 +12,7 @@ class FoodResultTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.onStar,
+    this.onEdit,
     super.key,
   });
 
@@ -19,6 +20,9 @@ class FoodResultTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback onStar;
+
+  /// Shown as a pencil for the user's own custom foods.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +67,20 @@ class FoodResultTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(width: AppSpace.s4),
+                if (onEdit case final onEdit?)
+                  IconButton(
+                    onPressed: onEdit,
+                    tooltip: 'Edit food',
+                    constraints: const BoxConstraints.tightFor(
+                      width: AppSize.touch,
+                      height: AppSize.touch,
+                    ),
+                    icon: Icon(
+                      LucideIcons.pencil,
+                      size: AppSize.icon,
+                      color: colors.mutedForeground,
+                    ),
+                  ),
                 _Star(on: food.favorite, onPressed: onStar),
               ],
             ),

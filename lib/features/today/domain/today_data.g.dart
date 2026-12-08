@@ -19,6 +19,11 @@ _TodayData _$TodayDataFromJson(Map<String, dynamic> json) => _TodayData(
           ?.map((e) => (e as num?)?.toDouble())
           .toList() ??
       const <double?>[],
+  recentLogs:
+      (json['recentLogs'] as List<dynamic>?)
+          ?.map((e) => FoodLog.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <FoodLog>[],
 );
 
 Map<String, dynamic> _$TodayDataToJson(_TodayData instance) =>
@@ -29,4 +34,5 @@ Map<String, dynamic> _$TodayDataToJson(_TodayData instance) =>
       'waterGoal': instance.waterGoal,
       'logs': instance.logs,
       'recentDaysKcal': instance.recentDaysKcal,
+      'recentLogs': instance.recentLogs,
     };

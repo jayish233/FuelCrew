@@ -45,6 +45,22 @@ final class _ManualFoods implements FoodRepository {
   @override
   Future<Result<FoodItem>> ensureStored(FoodItem food) async => Success(food);
 
+  /// The server assigns the id; null fails like an offline insert.
+  String? createdId = 'db-id';
+
+  @override
+  Future<Result<FoodItem>> createFood(FoodItem food) async => createdId == null
+      ? const Failure('Offline')
+      : Success(food.copyWith(id: createdId!));
+
+  @override
+  Future<Result<FoodItem>> updateFood(FoodItem food) async =>
+      createdId == null ? const Failure('Offline') : Success(food);
+
+  @override
+  Future<Result<Unit>> deleteFood(String id) async =>
+      createdId == null ? const Failure('Offline') : const Success(unit);
+
   @override
   Future<Result<List<FoodItem>>> search({
     required String query,
@@ -137,6 +153,50 @@ void main() {
       expect(await notifier.toggleFavorite('Roti'), 'Offline');
       expect(starred('Roti'), isTrue);
       expect(repo.favorites['Roti'], isTrue);
+    });
+
+    test(
+      'a created food is selected on top, even over a slow search',
+      () async {
+        repo.answer('', Success([_food('Roti')]));
+        await pumpEventQueue();
+        final notifier = container.read(provider.notifier)..setQuery('kosh');
+        final koshari = _food('Koshari').copyWith(
+          servings: const [ServingOption(label: '1 plate', grams: 350)],
+        );
+
+        expect(await notifier.createFood(koshari), isNull);
+        repo.answer('kosh', const Success([])); // older search lands late
+        await pumpEventQueue();
+
+        final state = container.read(provider);
+        expect(state.foods.first.name, 'Koshari');
+        expect(state.selectedId, 'db-id');
+        expect(state.servingLabel, '1 plate');
+
+        repo.createdId = null;
+        expect(await notifier.createFood(koshari), 'Offline');
+      },
+    );
+
+    test('editing keeps the star; deleting moves the selection on', () async {
+      repo.answer('', Success([_food('Koshari'), _food('Ful')]));
+      await pumpEventQueue();
+      final notifier = container.read(provider.notifier);
+      await notifier.toggleFavorite('Koshari');
+
+      final edited = _food('Koshari').copyWith(name: 'Koshari (big)');
+      expect(await notifier.updateFood(edited), isNull);
+      final first = container.read(provider).foods.first;
+      expect([first.name, first.favorite], ['Koshari (big)', true]);
+
+      expect(await notifier.deleteFood('Koshari'), isNull);
+      expect(container.read(provider).foods.map((f) => f.name), ['Ful']);
+      expect(container.read(provider).selectedId, 'Ful');
+
+      repo.createdId = null;
+      expect(await notifier.deleteFood('Ful'), 'Offline');
+      expect(container.read(provider).foods, hasLength(1));
     });
 
     test('a slow older search cannot overwrite a newer one', () async {

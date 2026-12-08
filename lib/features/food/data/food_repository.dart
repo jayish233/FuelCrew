@@ -29,6 +29,15 @@ abstract class FoodRepository {
   /// `food_id`. Foods already stored are returned unchanged.
   Future<Result<FoodItem>> ensureStored(FoodItem food);
 
+  /// Saves a food the user typed in (`source = 'custom'`, crew-visible).
+  Future<Result<FoodItem>> createFood(FoodItem food);
+
+  /// Rewrites one of the user's own custom foods. Past logs keep their values.
+  Future<Result<FoodItem>> updateFood(FoodItem food);
+
+  /// Deletes one of the user's own custom foods. Past logs stay.
+  Future<Result<Unit>> deleteFood(String id);
+
   /// Stars or unstars a stored food (call [ensureStored] first).
   Future<Result<Unit>> setFavorite(String foodId, {required bool favorite});
 
@@ -91,7 +100,7 @@ final class FixtureFoodRepository implements FoodRepository {
     FoodItem(
       id: 'food-paneer-bhurji',
       name: 'Paneer bhurji',
-      subtitle: 'Indian staples',
+      subtitle: 'Common foods',
       kcalPer100g: 260,
       proteinPer100g: 14,
       carbsPer100g: 5,
@@ -128,7 +137,7 @@ final class FixtureFoodRepository implements FoodRepository {
     FoodItem(
       id: 'food-palak-paneer',
       name: 'Palak paneer',
-      subtitle: 'Indian staples',
+      subtitle: 'Common foods',
       kcalPer100g: 165,
       proteinPer100g: 8,
       carbsPer100g: 7,
@@ -139,7 +148,7 @@ final class FixtureFoodRepository implements FoodRepository {
     FoodItem(
       id: 'food-roti',
       name: 'Roti',
-      subtitle: 'Indian staples',
+      subtitle: 'Common foods',
       kcalPer100g: 300,
       proteinPer100g: 10,
       carbsPer100g: 52,
@@ -154,7 +163,7 @@ final class FixtureFoodRepository implements FoodRepository {
     FoodItem(
       id: 'food-dal',
       name: 'Dal tadka',
-      subtitle: 'Indian staples',
+      subtitle: 'Common foods',
       kcalPer100g: 83,
       proteinPer100g: 8,
       carbsPer100g: 13,
@@ -168,7 +177,7 @@ final class FixtureFoodRepository implements FoodRepository {
     FoodItem(
       id: 'food-oats',
       name: 'Masala oats',
-      subtitle: 'Indian staples',
+      subtitle: 'Common foods',
       kcalPer100g: 124,
       proteinPer100g: 6,
       carbsPer100g: 20,
@@ -216,6 +225,16 @@ final class FixtureFoodRepository implements FoodRepository {
 
   @override
   Future<Result<FoodItem>> ensureStored(FoodItem food) async => Success(food);
+
+  @override
+  Future<Result<FoodItem>> createFood(FoodItem food) async =>
+      Success(food.copyWith(mine: true));
+
+  @override
+  Future<Result<FoodItem>> updateFood(FoodItem food) async => Success(food);
+
+  @override
+  Future<Result<Unit>> deleteFood(String id) async => const Success(unit);
 
   @override
   Future<Result<Unit>> setFavorite(
@@ -305,7 +324,7 @@ final class SupabaseFoodRepository implements FoodRepository {
 
   static const _columns =
       'id, name, brand, barcode, kcal_100g, protein_100g, carbs_100g, '
-      'fat_100g, servings, source';
+      'fat_100g, servings, source, created_by';
 
   @override
   Future<Result<List<FoodItem>>> searchOpenFoodFacts(String query) async {
@@ -394,6 +413,60 @@ final class SupabaseFoodRepository implements FoodRepository {
       return Failure(e.message);
     } on Exception {
       return const Failure('Network error. Try again.');
+    }
+  }
+
+  @override
+  Future<Result<FoodItem>> createFood(FoodItem food) => _saveCustom(
+    (values) => _client.from('foods').insert({...values, 'source': 'custom'}),
+    food,
+  );
+
+  @override
+  Future<Result<FoodItem>> updateFood(FoodItem food) => _saveCustom(
+    (values) => _client.from('foods').update(values).eq('id', food.id),
+    food,
+  );
+
+  Future<Result<FoodItem>> _saveCustom(
+    PostgrestFilterBuilder<dynamic> Function(Map<String, Object?>) write,
+    FoodItem food,
+  ) async {
+    try {
+      final row = await write({
+        'name': food.name,
+        'kcal_100g': food.kcalPer100g,
+        'protein_100g': food.proteinPer100g,
+        'carbs_100g': food.carbsPer100g,
+        'fat_100g': food.fatPer100g,
+        'servings': [for (final s in food.servings) s.toJson()],
+      }).select(_columns).single();
+      return Success(_toFood(row));
+    } on PostgrestException catch (e) {
+      // RLS hides other people's foods, so an update finds no row.
+      return Failure(
+        e.code == 'PGRST116' ? 'You can only edit foods you made' : e.message,
+      );
+    } on Exception {
+      return const Failure("Couldn't save the food. Check your connection.");
+    }
+  }
+
+  @override
+  Future<Result<Unit>> deleteFood(String id) async {
+    try {
+      final rows = await _client
+          .from('foods')
+          .delete()
+          .eq('id', id)
+          .select('id');
+      return rows.isEmpty
+          ? const Failure('You can only delete foods you made')
+          : const Success(unit);
+    } on PostgrestException catch (e) {
+      return Failure(e.message);
+    } on Exception {
+      return const Failure("Couldn't delete the food. Check your connection.");
     }
   }
 
@@ -503,8 +576,10 @@ final class SupabaseFoodRepository implements FoodRepository {
     }
   }
 
-  static FoodItem _toFood(Map<String, dynamic> row) {
+  FoodItem _toFood(Map<String, dynamic> row) {
     final source = row['source'] as String;
+    final mine =
+        source == 'custom' && row['created_by'] == _client.auth.currentUser?.id;
     return FoodItem(
       id: row['id'] as String,
       name: row['name'] as String,
@@ -512,8 +587,8 @@ final class SupabaseFoodRepository implements FoodRepository {
       barcode: row['barcode'] as String?,
       subtitle: switch (source) {
         'off' => 'Packaged · Open Food Facts',
-        'custom' => 'Custom food',
-        _ => 'Indian staples',
+        'custom' => mine ? 'Your food' : 'Crew food',
+        _ => 'Common foods',
       },
       kcalPer100g: (row['kcal_100g'] as num).toDouble(),
       proteinPer100g: (row['protein_100g'] as num).toDouble(),
@@ -524,6 +599,7 @@ final class SupabaseFoodRepository implements FoodRepository {
           ServingOption.fromJson(serving as Map<String, Object?>),
       ],
       source: source,
+      mine: mine,
     );
   }
 }

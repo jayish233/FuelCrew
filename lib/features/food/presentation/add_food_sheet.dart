@@ -11,11 +11,14 @@ import 'package:fuelcrew/core/widgets/app_tabs.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
 import 'package:fuelcrew/features/food/domain/food_item.dart';
 import 'package:fuelcrew/features/food/presentation/add_food_controller.dart';
+import 'package:fuelcrew/features/food/presentation/create_food_dialog.dart';
 import 'package:fuelcrew/features/food/presentation/food_result_tile.dart';
 import 'package:fuelcrew/features/food/presentation/log_factory.dart';
 import 'package:fuelcrew/features/food/presentation/quick_add_dialog.dart';
+import 'package:fuelcrew/features/food/presentation/repeat_meal_button.dart';
 import 'package:fuelcrew/features/food/presentation/serving_editor.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
+import 'package:fuelcrew/features/today/domain/today_data.dart';
 import 'package:fuelcrew/features/today/presentation/today_controller.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -50,6 +53,8 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
         showAppToast(context, error);
       }
     });
+    final today = ref.watch(todayControllerProvider);
+    final previous = today.previousMeal(widget.meal);
     FoodItem? selected;
     for (final food in state.foods) {
       if (food.id == state.selectedId) {
@@ -67,6 +72,14 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
         children: [
           _Header(meal: widget.meal),
           const SizedBox(height: AppSpace.s12),
+          if (previous.isNotEmpty) ...[
+            RepeatMealButton(
+              logs: previous,
+              today: today.date,
+              onPressed: () => _save(repeatLogs(previous, today.date)),
+            ),
+            const SizedBox(height: AppSpace.s12),
+          ],
           _SearchRow(
             controller: _query,
             onChanged: notifier.setQuery,
@@ -92,6 +105,8 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
               selectedId: state.selectedId,
               onSelect: notifier.selectFood,
               onStar: _toggleFavorite,
+              onCreate: _createFood,
+              onEdit: _editFood,
             ),
           ),
           if (selected != null) ...[
@@ -125,6 +140,46 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     }
   }
 
+  Future<void> _createFood() async {
+    final form = await showDialog<FoodFormResult>(
+      context: context,
+      builder: (context) => CreateFoodDialog(name: _query.text.trim()),
+    );
+    if (form == null || !mounted) {
+      return;
+    }
+    final error = await ref
+        .read(addFoodControllerProvider(widget.meal).notifier)
+        .createFood(form.food);
+    if (error != null && mounted) {
+      showAppToast(context, error);
+    }
+  }
+
+  Future<void> _editFood(FoodItem food) async {
+    final form = await showDialog<FoodFormResult>(
+      context: context,
+      builder: (context) => CreateFoodDialog(food: food),
+    );
+    if (form == null || !mounted) {
+      return;
+    }
+    final notifier = ref.read(addFoodControllerProvider(widget.meal).notifier);
+    if (form.delete && !await confirmDeleteFood(context, food.name)) {
+      return;
+    }
+    final error = form.delete
+        ? await notifier.deleteFood(food.id)
+        : await notifier.updateFood(form.food);
+    if (!mounted) {
+      return;
+    }
+    showAppToast(
+      context,
+      error ?? (form.delete ? '${food.name} deleted' : '${food.name} saved'),
+    );
+  }
+
   Future<void> _toggleFavorite(String id) async {
     final error = await ref
         .read(addFoodControllerProvider(widget.meal).notifier)
@@ -152,7 +207,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     if (log == null || !mounted) {
       return;
     }
-    await _save(log);
+    await _save([log]);
   }
 
   Future<void> _add(FoodItem food, String servingLabel) async {
@@ -178,12 +233,14 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
       date: ref.read(todayControllerProvider).date,
       source: scanned ? 'barcode' : 'search',
     );
-    await _save(log);
+    await _save([log]);
   }
 
-  /// Closes the sheet only once the log is stored on the phone.
-  Future<void> _save(FoodLog log) async {
-    final error = await ref.read(todayControllerProvider.notifier).addLog(log);
+  /// Closes the sheet only once the logs are stored on the phone.
+  Future<void> _save(List<FoodLog> logs) async {
+    final error = await ref
+        .read(todayControllerProvider.notifier)
+        .addLogs(logs);
     if (!mounted) {
       return;
     }
@@ -192,7 +249,8 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
       return;
     }
     Navigator.of(context).pop();
-    showAppToast(context, '${log.label} added to ${widget.meal.label}');
+    final what = logs.length == 1 ? logs.first.label : '${logs.length} items';
+    showAppToast(context, '$what added to ${widget.meal.label}');
   }
 }
 
@@ -263,19 +321,43 @@ class _Results extends StatelessWidget {
     required this.selectedId,
     required this.onSelect,
     required this.onStar,
+    required this.onCreate,
+    required this.onEdit,
   });
 
   final List<FoodItem> foods;
   final String? selectedId;
   final ValueChanged<String> onSelect;
   final ValueChanged<String> onStar;
+  final VoidCallback onCreate;
+  final ValueChanged<FoodItem> onEdit;
 
   @override
   Widget build(BuildContext context) {
+    // Last in the list (and alone when nothing matches): foods the database
+    // will never have are typed in once, then found by search like any other.
+    final create = Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onCreate,
+        icon: Icon(
+          LucideIcons.plus,
+          size: AppSize.icon,
+          color: context.colors.accent,
+        ),
+        label: Text(
+          'Create a food',
+          style: context.type.body.copyWith(color: context.colors.accent),
+        ),
+      ),
+    );
     if (foods.isEmpty) {
-      return Align(
-        alignment: Alignment.topLeft,
-        child: Text('No foods match', style: context.type.body),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('No foods match', style: context.type.body),
+          create,
+        ],
       );
     }
     return ListView(
@@ -286,7 +368,9 @@ class _Results extends StatelessWidget {
             selected: food.id == selectedId,
             onTap: () => onSelect(food.id),
             onStar: () => onStar(food.id),
+            onEdit: food.mine ? () => onEdit(food) : null,
           ),
+        create,
       ],
     );
   }

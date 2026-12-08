@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuelcrew/core/result.dart';
+import 'package:fuelcrew/features/food/presentation/log_factory.dart';
 import 'package:fuelcrew/features/today/data/today_repository.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
@@ -72,11 +73,12 @@ FoodLog _log(
   String label = 'Paneer bhurji',
   DateTime? date,
   double kcal = 390,
+  MealType meal = MealType.lunch,
 }) => FoodLog(
   id: clientId,
   clientId: clientId,
   logDate: date ?? DateTime(2026, 12, 4),
-  meal: MealType.lunch,
+  meal: meal,
   label: label,
   servingLabel: '150 g',
   grams: 150,
@@ -320,4 +322,35 @@ void main() {
 
     expect(day.recentDaysKcal, [1200, null, 1000]);
   });
+
+  test(
+    'repeat: the latest earlier day of that meal, copied as new logs',
+    () async {
+      await repo.addLogs([
+        _log('old', date: DateTime(2026, 11, 30), label: 'Koshari'),
+        _log('l1', date: DateTime(2026, 12, 2), label: 'Ful'),
+        _log('l2', date: DateTime(2026, 12, 2), label: 'Taameya'),
+        _log('dinner', date: DateTime(2026, 12, 3), meal: MealType.dinner),
+        _log('today', label: 'Rice'), // today itself is never repeated
+        _log('too-old', date: DateTime(2026, 11, 26), meal: MealType.breakfast),
+      ]);
+      final today = DateTime(2026, 12, 4);
+      final day = await repo.watchDay(today).first;
+
+      final lunch = day.previousMeal(MealType.lunch);
+      expect(lunch.map((l) => l.label), ['Ful', 'Taameya']);
+      expect(day.previousMeal(MealType.breakfast), isEmpty); // > 7 days back
+
+      final copies = repeatLogs(lunch, today);
+      await repo.addLogs(copies);
+      final after = await repo.watchDay(today).first;
+      expect(after.logsFor(MealType.lunch).map((l) => l.label), [
+        'Rice',
+        'Ful',
+        'Taameya',
+      ]);
+      expect(copies.map((l) => l.clientId), isNot(contains('l1')));
+      expect(copies.every((l) => l.logDate == today), isTrue);
+    },
+  );
 }
