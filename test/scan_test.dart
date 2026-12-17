@@ -166,6 +166,15 @@ void main() {
       expect(today.logged, isEmpty);
     });
 
+    test('an empty plate says nothing was found', () async {
+      foods.scanResult = const Success([]);
+      expect(
+        await notifier().scan(photo, 'image/jpeg'),
+        'No food found in that photo.',
+      );
+      expect(container.read(scanControllerProvider).items, isEmpty);
+    });
+
     test(
       'a refused scan (daily limit) resets and returns the message',
       () async {

@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cleanItems, likeLiteral, MAX_ITEMS, withFood } from "./scan.ts";
+import { cleanItems, likeLiteral, MAX_ITEMS, thinkingLevelFor, geminiHttpError, userFacingScanError, answerJson, withFood } from "./scan.ts";
 
 Deno.test("cleanItems keeps sane items from {items: [...]}", () => {
   const items = cleanItems({
@@ -64,4 +64,35 @@ Deno.test("withFood recomputes from per-100 g values for the same grams", () => 
 
 Deno.test("likeLiteral escapes wildcards", () => {
   assertEquals(likeLiteral("100%_juice"), "100\\%\\_juice");
+});
+
+Deno.test("thinking level stays minimal on flash and off on Gemini 2", () => {
+  assertEquals(thinkingLevelFor("gemini-3.5-flash-lite"), "minimal");
+  assertEquals(thinkingLevelFor("gemini-3.5-flash"), "minimal");
+  assertEquals(thinkingLevelFor("gemini-3.1-pro"), "low");
+  assertEquals(thinkingLevelFor("gemini-2.5-flash"), null);
+});
+
+Deno.test("gemini errors become a toast, and the answer ignores thoughts", () => {
+  assertEquals(
+    userFacingScanError(geminiHttpError(429, '{"error":{"message":"Quota exceeded"}}')),
+    "AI scan is over its Gemini quota. Try again later.",
+  );
+  assertEquals(
+    userFacingScanError("The operation was aborted due to timeout"),
+    "That photo took too long to read. Try again.",
+  );
+  assertEquals(
+    answerJson({
+      candidates: [{
+        content: {
+          parts: [
+            { thought: true, text: "counting rotis" },
+            { text: "```json\n{\"items\":[{\"name\":\"Roti\"}]}\n```" },
+          ],
+        },
+      }],
+    }),
+    { items: [{ name: "Roti" }] },
+  );
 });

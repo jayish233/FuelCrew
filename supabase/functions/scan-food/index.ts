@@ -5,14 +5,23 @@
 // 200 { items: ScanItem[], scans_left } | 401 | 400 | 413 | 429 | 502
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
+  answerJson,
   cleanItems,
   type FoodRow,
+  geminiHttpError,
   likeLiteral,
   PROMPT,
   SCAN_SCHEMA,
   type ScanItem,
+  thinkingLevelFor,
+  userFacingScanError,
   withFood,
 } from "./scan.ts";
+
+function thinkingConfig(model: string): { thinkingConfig: { thinkingLevel: string } } | Record<string, never> {
+  const level = thinkingLevelFor(model);
+  return level ? { thinkingConfig: { thinkingLevel: level } } : {};
+}
 
 const DAILY_LIMIT = 30;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -77,12 +86,11 @@ Deno.serve(async (req) => {
   } catch (e) {
     // A failed model call should not cost the user one of their scans.
     await admin.rpc("refund_scan", { p_user: user.id });
-    const message = (e as Error).message;
+    const message = e instanceof Error ? e.message : "Gemini failed";
     console.error("scan-food: Gemini call failed:", message);
-    if (message === "Gemini HTTP 429") {
-      return json({ error: "AI scan is over its Gemini quota. Try again later." }, 503);
-    }
-    return json({ error: "Couldn't read that photo. Try again." }, 502);
+    const error = userFacingScanError(message);
+    const status = error.includes("quota") ? 503 : 502;
+    return json({ error }, status);
   }
 });
 
@@ -105,20 +113,16 @@ async function askGemini(
           responseMimeType: "application/json",
           responseSchema: SCAN_SCHEMA,
           temperature: 0.2,
-          // Default thinking took 12–35 s per photo and often hit the 45 s
-          // timeout; "low" answers in ~4–8 s. Gemini 3+ only (2.x uses thinkingBudget).
-          thinkingConfig: { thinkingLevel: "low" },
+          // Flash defaults used to think for 12–35s and miss the cutoff.
+          // "minimal" is the level meant for structured JSON. Gemini 2 gets none.
+          ...thinkingConfig(model),
         },
       }),
       signal: AbortSignal.timeout(45_000),
     },
   );
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-  const data = await res.json();
-  const parts: { text?: string; thought?: boolean }[] =
-    data?.candidates?.[0]?.content?.parts ?? [];
-  const text = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-  return cleanItems(JSON.parse(text || "{}"));
+  if (!res.ok) throw new Error(geminiHttpError(res.status, await res.text()));
+  return cleanItems(answerJson(await res.json()));
 }
 
 /** Uses our own per-100 g values when a food with the same name exists. */

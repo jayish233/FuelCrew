@@ -124,3 +124,69 @@ export function withFood(item: ScanItem, food: FoodRow): ScanItem {
 export function likeLiteral(name: string): string {
   return name.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
+
+/**
+ * Thinking level for this model, or null when the model rejects the field.
+ * Flash models that support "minimal" should use it: "low" spends thought
+ * tokens, and a plate photo then hits the 45s cutoff with no food list.
+ * Gemini 2.x rejects thinkingLevel. Pro and Gemini 4 have no "minimal".
+ */
+export function thinkingLevelFor(model: string): "minimal" | "low" | null {
+  if (!/^gemini-[3-9]/.test(model)) return null;
+  if (/pro/i.test(model) || model.startsWith("gemini-4")) return "low";
+  return "minimal";
+}
+
+/** Short error from a non-2xx Gemini body. Never includes the request. */
+export function geminiHttpError(status: number, body: string): string {
+  let detail = "";
+  try {
+    const message = JSON.parse(body)?.error?.message;
+    if (typeof message === "string") {
+      detail = message.replace(/\s+/g, " ").trim().slice(0, 160);
+    }
+  } catch {
+    // Body was not JSON; the status is enough.
+  }
+  return detail ? `Gemini HTTP ${status}: ${detail}` : `Gemini HTTP ${status}`;
+}
+
+/** What the toast should say. The raw Gemini text stays in the function log. */
+export function userFacingScanError(message: string): string {
+  if (
+    message.includes("Gemini HTTP 429") ||
+    /quota|resource exhausted/i.test(message)
+  ) {
+    return "AI scan is over its Gemini quota. Try again later.";
+  }
+  if (
+    message.includes("Gemini HTTP 404") ||
+    /not found|is not supported/i.test(message)
+  ) {
+    return "AI scan's model is not available. The Gemini model name needs updating.";
+  }
+  if (/timeout|timed out|aborted/i.test(message)) {
+    return "That photo took too long to read. Try again.";
+  }
+  if (message.includes("Gemini HTTP 400")) {
+    return "AI scan rejected that request. Try a clearer photo of the plate.";
+  }
+  return "Couldn't read that photo. Try again.";
+}
+
+/**
+ * The model's JSON answer. Skips thought parts, and if those are the only
+ * text, uses them. Strips a ```json fence so JSON.parse can run.
+ */
+export function answerJson(data: unknown): unknown {
+  const parts = (
+    data as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
+  )?.candidates?.[0]?.content?.parts ?? [];
+  const visible = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+  const text = (visible || parts.map((p) => p.text ?? "").join("")).trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  if (!text) throw new Error("Gemini returned nothing");
+  return JSON.parse(text);
+}

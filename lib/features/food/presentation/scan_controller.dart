@@ -28,7 +28,7 @@ class ScanController extends _$ScanController {
     switch (result) {
       case Success(:final value):
         state = state.copyWith(scanning: false, items: value);
-        return null;
+        return value.isEmpty ? 'No food found in that photo.' : null;
       case Failure(:final message):
         state = const ScanState();
         return message;
