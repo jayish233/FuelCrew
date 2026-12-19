@@ -42,6 +42,23 @@ String formatDayLabel(DateTime date) {
 
 String formatMacro(num value) => value.round().toString();
 
+/// The day heading for the date switcher: "TODAY · FRIDAY, 19 DEC",
+/// "YESTERDAY · THU..." or just the weekday label for earlier days.
+String formatDayHeading(DateTime date, DateTime today) {
+  final label = formatDayLabel(date);
+  final diff = dateOnly(today).difference(dateOnly(date)).inDays;
+  if (diff == 0) {
+    return 'TODAY · $label';
+  }
+  if (diff == 1) {
+    return 'YESTERDAY · $label';
+  }
+  return label;
+}
+
+/// Local midnight of [date]'s calendar day.
+DateTime dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
 /// `yyyy-MM-dd` for the local calendar day of [date] (Postgres `date` text).
 String isoDay(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'

@@ -17,6 +17,9 @@ part 'sync_queue.g.dart';
 abstract interface class SyncUploader {
   Future<void> upsertFoodLogs(List<Map<String, Object?>> rows);
 
+  /// Removes rows by `client_id` (RLS limits this to the caller's own logs).
+  Future<void> deleteFoodLogs(List<String> clientIds);
+
   Future<void> upsertWater(List<Map<String, Object?>> rows);
 
   /// [userId]'s own rows dated [since] (`yyyy-MM-dd`) or later.
@@ -33,6 +36,11 @@ final class SupabaseSyncUploader implements SyncUploader {
   @override
   Future<void> upsertFoodLogs(List<Map<String, Object?>> rows) =>
       _client.from('food_logs').upsert(rows, onConflict: 'client_id');
+
+  @override
+  Future<void> deleteFoodLogs(List<String> clientIds) async {
+    await _client.from('food_logs').delete().inFilter('client_id', clientIds);
+  }
 
   @override
   Future<void> upsertWater(List<Map<String, Object?>> rows) =>
@@ -137,9 +145,19 @@ class SyncQueue {
     if (_currentUserId() != uid) {
       return; // signed out or switched user mid-pull
     }
+    // An offline delete has not reached the server yet, so the row still
+    // comes back in [logs]; skip it or it would reappear on Today.
+    final pendingDeletes = {
+      for (final row
+          in await (_db.select(_db.pendingLogDeletes)
+                ..where((t) => t.userId.equals(uid)))
+              .get())
+        row.clientId,
+    };
     await _db.batch((batch) {
       batch.insertAll(_db.localFoodLogs, [
-        for (final row in logs) _fromServer(row, uid),
+        for (final row in logs)
+          if (!pendingDeletes.contains(row['client_id'])) _fromServer(row, uid),
       ], mode: InsertMode.insertOrIgnore);
       for (final row in water) {
         final glasses = (row['glasses']! as num).toInt();
@@ -176,15 +194,43 @@ class SyncQueue {
       return; // never upload one user's rows under another session
     }
 
+    // Deletes go up before inserts/edits: a log changed and then deleted on
+    // this phone must end up gone on the server, not resurrected by the upsert.
+    final deletes = await (_db.select(
+      _db.pendingLogDeletes,
+    )..where((t) => t.userId.equals(uid))).get();
+    if (deletes.isNotEmpty) {
+      final ids = [for (final d in deletes) d.clientId];
+      await _uploader.deleteFoodLogs(ids);
+      await (_db.delete(_db.pendingLogDeletes)..where(
+            (t) => t.userId.equals(uid) & t.clientId.isIn(ids),
+          ))
+          .go();
+    }
+
     final logs = await (_db.select(
       _db.localFoodLogs,
     )..where((t) => t.userId.equals(uid) & t.synced.equals(false))).get();
     if (logs.isNotEmpty) {
       await _uploader.upsertFoodLogs([for (final log in logs) _logRow(log)]);
-      // Logs are immutable once written, so marking by id is safe.
-      await (_db.update(_db.localFoodLogs)
-            ..where((t) => t.clientId.isIn([for (final l in logs) l.clientId])))
-          .write(const LocalFoodLogsCompanion(synced: Value(true)));
+      for (final log in logs) {
+        // Only if unchanged: an edit made during the upload stays pending.
+        await (_db.update(_db.localFoodLogs)..where(
+              (t) =>
+                  t.clientId.equals(log.clientId) &
+                  t.synced.equals(false) &
+                  t.logDate.equals(log.logDate) &
+                  t.meal.equals(log.meal) &
+                  t.label.equals(log.label) &
+                  t.servingLabel.equals(log.servingLabel) &
+                  t.grams.equals(log.grams) &
+                  t.kcal.equals(log.kcal) &
+                  t.proteinG.equals(log.proteinG) &
+                  t.carbsG.equals(log.carbsG) &
+                  t.fatG.equals(log.fatG),
+            ))
+            .write(const LocalFoodLogsCompanion(synced: Value(true)));
+      }
     }
 
     final water = await (_db.select(

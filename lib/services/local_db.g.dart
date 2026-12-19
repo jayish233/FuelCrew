@@ -1206,11 +1206,230 @@ class LocalWaterLogsCompanion extends UpdateCompanion<LocalWaterLog> {
   }
 }
 
+class $PendingLogDeletesTable extends PendingLogDeletes
+    with TableInfo<$PendingLogDeletesTable, PendingLogDelete> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingLogDeletesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientIdMeta = const VerificationMeta(
+    'clientId',
+  );
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [clientId, userId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_log_deletes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingLogDelete> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_id')) {
+      context.handle(
+        _clientIdMeta,
+        clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientId};
+  @override
+  PendingLogDelete map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingLogDelete(
+      clientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingLogDeletesTable createAlias(String alias) {
+    return $PendingLogDeletesTable(attachedDatabase, alias);
+  }
+}
+
+class PendingLogDelete extends DataClass
+    implements Insertable<PendingLogDelete> {
+  final String clientId;
+  final String userId;
+  const PendingLogDelete({required this.clientId, required this.userId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_id'] = Variable<String>(clientId);
+    map['user_id'] = Variable<String>(userId);
+    return map;
+  }
+
+  PendingLogDeletesCompanion toCompanion(bool nullToAbsent) {
+    return PendingLogDeletesCompanion(
+      clientId: Value(clientId),
+      userId: Value(userId),
+    );
+  }
+
+  factory PendingLogDelete.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingLogDelete(
+      clientId: serializer.fromJson<String>(json['clientId']),
+      userId: serializer.fromJson<String>(json['userId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientId': serializer.toJson<String>(clientId),
+      'userId': serializer.toJson<String>(userId),
+    };
+  }
+
+  PendingLogDelete copyWith({String? clientId, String? userId}) =>
+      PendingLogDelete(
+        clientId: clientId ?? this.clientId,
+        userId: userId ?? this.userId,
+      );
+  PendingLogDelete copyWithCompanion(PendingLogDeletesCompanion data) {
+    return PendingLogDelete(
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingLogDelete(')
+          ..write('clientId: $clientId, ')
+          ..write('userId: $userId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(clientId, userId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingLogDelete &&
+          other.clientId == this.clientId &&
+          other.userId == this.userId);
+}
+
+class PendingLogDeletesCompanion extends UpdateCompanion<PendingLogDelete> {
+  final Value<String> clientId;
+  final Value<String> userId;
+  final Value<int> rowid;
+  const PendingLogDeletesCompanion({
+    this.clientId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingLogDeletesCompanion.insert({
+    required String clientId,
+    required String userId,
+    this.rowid = const Value.absent(),
+  }) : clientId = Value(clientId),
+       userId = Value(userId);
+  static Insertable<PendingLogDelete> custom({
+    Expression<String>? clientId,
+    Expression<String>? userId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientId != null) 'client_id': clientId,
+      if (userId != null) 'user_id': userId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingLogDeletesCompanion copyWith({
+    Value<String>? clientId,
+    Value<String>? userId,
+    Value<int>? rowid,
+  }) {
+    return PendingLogDeletesCompanion(
+      clientId: clientId ?? this.clientId,
+      userId: userId ?? this.userId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingLogDeletesCompanion(')
+          ..write('clientId: $clientId, ')
+          ..write('userId: $userId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDb extends GeneratedDatabase {
   _$LocalDb(QueryExecutor e) : super(e);
   $LocalDbManager get managers => $LocalDbManager(this);
   late final $LocalFoodLogsTable localFoodLogs = $LocalFoodLogsTable(this);
   late final $LocalWaterLogsTable localWaterLogs = $LocalWaterLogsTable(this);
+  late final $PendingLogDeletesTable pendingLogDeletes =
+      $PendingLogDeletesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1218,6 +1437,7 @@ abstract class _$LocalDb extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     localFoodLogs,
     localWaterLogs,
+    pendingLogDeletes,
   ];
 }
 
@@ -1831,6 +2051,167 @@ typedef $$LocalWaterLogsTableProcessedTableManager =
       LocalWaterLog,
       PrefetchHooks Function()
     >;
+typedef $$PendingLogDeletesTableCreateCompanionBuilder =
+    PendingLogDeletesCompanion Function({
+      required String clientId,
+      required String userId,
+      Value<int> rowid,
+    });
+typedef $$PendingLogDeletesTableUpdateCompanionBuilder =
+    PendingLogDeletesCompanion Function({
+      Value<String> clientId,
+      Value<String> userId,
+      Value<int> rowid,
+    });
+
+class $$PendingLogDeletesTableFilterComposer
+    extends Composer<_$LocalDb, $PendingLogDeletesTable> {
+  $$PendingLogDeletesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingLogDeletesTableOrderingComposer
+    extends Composer<_$LocalDb, $PendingLogDeletesTable> {
+  $$PendingLogDeletesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientId => $composableBuilder(
+    column: $table.clientId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingLogDeletesTableAnnotationComposer
+    extends Composer<_$LocalDb, $PendingLogDeletesTable> {
+  $$PendingLogDeletesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+}
+
+class $$PendingLogDeletesTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDb,
+          $PendingLogDeletesTable,
+          PendingLogDelete,
+          $$PendingLogDeletesTableFilterComposer,
+          $$PendingLogDeletesTableOrderingComposer,
+          $$PendingLogDeletesTableAnnotationComposer,
+          $$PendingLogDeletesTableCreateCompanionBuilder,
+          $$PendingLogDeletesTableUpdateCompanionBuilder,
+          (
+            PendingLogDelete,
+            BaseReferences<
+              _$LocalDb,
+              $PendingLogDeletesTable,
+              PendingLogDelete
+            >,
+          ),
+          PendingLogDelete,
+          PrefetchHooks Function()
+        > {
+  $$PendingLogDeletesTableTableManager(
+    _$LocalDb db,
+    $PendingLogDeletesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingLogDeletesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingLogDeletesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingLogDeletesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> clientId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingLogDeletesCompanion(
+                clientId: clientId,
+                userId: userId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clientId,
+                required String userId,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingLogDeletesCompanion.insert(
+                clientId: clientId,
+                userId: userId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingLogDeletesTable, PendingLogDelete>(table),
+                  BaseReferences<
+                    _$LocalDb,
+                    $PendingLogDeletesTable,
+                    PendingLogDelete
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingLogDeletesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDb,
+      $PendingLogDeletesTable,
+      PendingLogDelete,
+      $$PendingLogDeletesTableFilterComposer,
+      $$PendingLogDeletesTableOrderingComposer,
+      $$PendingLogDeletesTableAnnotationComposer,
+      $$PendingLogDeletesTableCreateCompanionBuilder,
+      $$PendingLogDeletesTableUpdateCompanionBuilder,
+      (
+        PendingLogDelete,
+        BaseReferences<_$LocalDb, $PendingLogDeletesTable, PendingLogDelete>,
+      ),
+      PendingLogDelete,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDbManager {
   final _$LocalDb _db;
@@ -1839,6 +2220,8 @@ class $LocalDbManager {
       $$LocalFoodLogsTableTableManager(_db, _db.localFoodLogs);
   $$LocalWaterLogsTableTableManager get localWaterLogs =>
       $$LocalWaterLogsTableTableManager(_db, _db.localWaterLogs);
+  $$PendingLogDeletesTableTableManager get pendingLogDeletes =>
+      $$PendingLogDeletesTableTableManager(_db, _db.pendingLogDeletes);
 }
 
 // **************************************************************************

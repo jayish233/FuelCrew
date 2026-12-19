@@ -16,7 +16,8 @@ final class _FakeServer implements SyncUploader {
   final water = <String, int>{}; // by user_id|log_date
   int logUploads = 0;
   bool offline = false;
-  Completer<void>? hold; // pause an upload mid-flight
+  Completer<void>? hold; // pause a water upload mid-flight
+  Completer<void>? holdLogs; // pause a food-log upload mid-flight
 
   @override
   Future<void> upsertFoodLogs(List<Map<String, Object?>> rows) async {
@@ -24,9 +25,18 @@ final class _FakeServer implements SyncUploader {
       throw Exception('SocketException: network unreachable');
     }
     logUploads++;
+    await holdLogs?.future;
     for (final row in rows) {
       logs[row['client_id']! as String] = row;
     }
+  }
+
+  @override
+  Future<void> deleteFoodLogs(List<String> clientIds) async {
+    if (offline) {
+      throw Exception('SocketException: network unreachable');
+    }
+    clientIds.forEach(logs.remove);
   }
 
   @override
@@ -168,6 +178,89 @@ void main() {
     expect(server.logs.length, 1);
     expect(await db.select(db.localFoodLogs).get(), hasLength(1));
     expect(server.logUploads, 1); // nothing pending after the first upload
+  });
+
+  test('editing a log updates it here and on the server as one row', () async {
+    await repo.addLogs([_log('c1')]);
+    await pumpEventQueue();
+
+    final edited = _log('c1', label: 'Paneer bhurji (fixed)', kcal: 420);
+    expect(await repo.updateLog(edited), isA<Success<Unit>>());
+    await pumpEventQueue();
+
+    final day = await repo.watchDay(DateTime(2026, 12, 4)).first;
+    expect(day.logs.single.label, 'Paneer bhurji (fixed)');
+    expect(day.logs.single.kcal, 420);
+    expect(server.logs.length, 1);
+    expect(server.logs['c1']!['label'], 'Paneer bhurji (fixed)');
+    expect(server.logs['c1']!['kcal'], 420);
+    expect(await pendingLogs(), 0);
+  });
+
+  test('deleting a log removes it here and on the server', () async {
+    final day = DateTime(2026, 12, 4);
+    await repo.addLogs([_log('c1'), _log('c2', label: 'Roti')]);
+    await pumpEventQueue();
+    final target = (await repo.watchDay(day).first).logs.firstWhere(
+      (l) => l.clientId == 'c1',
+    );
+
+    expect(await repo.deleteLog(target), isA<Success<Unit>>());
+    await pumpEventQueue();
+
+    final after = await repo.watchDay(day).first;
+    expect(after.logs.map((l) => l.clientId), ['c2']);
+    expect(server.logs.keys, ['c2']);
+    expect(await db.select(db.pendingLogDeletes).get(), isEmpty);
+  });
+
+  test(
+    'an offline delete syncs later and a pull cannot bring the row back',
+    () async {
+      final day = DateTime(2026, 12, 4);
+      final now = DateTime(2026, 12, 4, 12);
+      await repo.addLogs([_log('c1')]);
+      await pumpEventQueue();
+      final log = (await repo.watchDay(day).first).logs.single;
+
+      server.offline = true;
+      expect(await repo.deleteLog(log), isA<Success<Unit>>());
+      await pumpEventQueue();
+      expect(await db.select(db.pendingLogDeletes).get(), hasLength(1));
+      expect((await repo.watchDay(day).first).logs, isEmpty);
+
+      // Back online: the server still has c1 until the delete uploads.
+      server.offline = false;
+      await queue.pull(now: now);
+      expect((await repo.watchDay(day).first).logs, isEmpty);
+      expect(await db.select(db.localFoodLogs).get(), isEmpty);
+
+      await queue.flush();
+      expect(server.logs, isEmpty);
+      expect(await db.select(db.pendingLogDeletes).get(), isEmpty);
+      await queue.pull(now: now);
+      expect((await repo.watchDay(day).first).logs, isEmpty);
+    },
+  );
+
+  test('an edit made during an upload stays pending and goes up next', () async {
+    server.holdLogs = Completer();
+    await repo.addLogs([_log('c1')]);
+    await pumpEventQueue(); // the first upload is now held mid-flight
+    expect(server.logUploads, 1);
+
+    await repo.updateLog(_log('c1', label: 'Paneer bhurji 2', kcal: 430));
+    server.holdLogs!.complete();
+    server.holdLogs = null;
+    await pumpEventQueue();
+    await queue.flush();
+
+    final local = await db.select(db.localFoodLogs).getSingle();
+    expect(local.synced, isTrue);
+    expect(local.label, 'Paneer bhurji 2');
+    expect(server.logs['c1']!['label'], 'Paneer bhurji 2');
+    expect(server.logs['c1']!['kcal'], 430);
+    expect(server.logUploads, 2);
   });
 
   test('a water tap during an upload is not lost', () async {

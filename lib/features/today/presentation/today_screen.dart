@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fuelcrew/app/theme/tokens.dart';
-import 'package:fuelcrew/core/format.dart';
 import 'package:fuelcrew/core/theme_context.dart';
 import 'package:fuelcrew/core/widgets/app_card.dart';
 import 'package:fuelcrew/core/widgets/app_toast.dart';
@@ -10,6 +9,8 @@ import 'package:fuelcrew/features/profile/domain/user_profile.dart';
 import 'package:fuelcrew/features/profile/presentation/profile_builder.dart';
 import 'package:fuelcrew/features/today/domain/food_log.dart';
 import 'package:fuelcrew/features/today/domain/today_data.dart';
+import 'package:fuelcrew/features/today/presentation/date_switcher.dart';
+import 'package:fuelcrew/features/today/presentation/log_actions.dart';
 import 'package:fuelcrew/features/today/presentation/low_intake_note.dart';
 import 'package:fuelcrew/features/today/presentation/meal_section.dart';
 import 'package:fuelcrew/features/today/presentation/today_controller.dart';
@@ -17,18 +18,41 @@ import 'package:fuelcrew/features/today/presentation/today_summary.dart';
 import 'package:fuelcrew/services/nutrition_calculator.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class TodayScreen extends ConsumerWidget {
+class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ProfileBuilder(builder: (profile) => _body(context, ref, profile));
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Coming back after midnight should land on the new day, not yesterday.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(todayControllerProvider.notifier).refreshDay(),
+    );
   }
 
-  Widget _body(BuildContext context, WidgetRef ref, UserProfile profile) {
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProfileBuilder(builder: _body);
+  }
+
+  Widget _body(UserProfile profile) {
     final today = ref.watch(todayControllerProvider);
     final snacks = today.logsFor(MealType.snacks);
     final dinner = today.logsFor(MealType.dinner);
+    void tapLog(FoodLog log) => showLogActions(context, ref, log);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.screen,
@@ -37,8 +61,8 @@ class TodayScreen extends ConsumerWidget {
         120,
       ),
       children: [
-        Text(formatDayLabel(today.date), style: context.type.caption),
-        const SizedBox(height: AppSpace.s4),
+        DateSwitcher(today: today),
+        const SizedBox(height: AppSpace.s12),
         Row(
           children: [
             Expanded(
@@ -64,12 +88,14 @@ class TodayScreen extends ConsumerWidget {
           meal: MealType.breakfast,
           logs: today.logsFor(MealType.breakfast),
           onAdd: () => showAddFoodSheet(context, MealType.breakfast),
+          onTapLog: tapLog,
         ),
         const SizedBox(height: AppSpace.s12),
         MealSection(
           meal: MealType.lunch,
           logs: today.logsFor(MealType.lunch),
           onAdd: () => showAddFoodSheet(context, MealType.lunch),
+          onTapLog: tapLog,
         ),
         const SizedBox(height: AppSpace.s12),
         if (snacks.isEmpty && dinner.isEmpty)
@@ -79,12 +105,14 @@ class TodayScreen extends ConsumerWidget {
             meal: MealType.snacks,
             logs: snacks,
             onAdd: () => showAddFoodSheet(context, MealType.snacks),
+            onTapLog: tapLog,
           ),
           const SizedBox(height: AppSpace.s12),
           MealSection(
             meal: MealType.dinner,
             logs: dinner,
             onAdd: () => showAddFoodSheet(context, MealType.dinner),
+            onTapLog: tapLog,
           ),
         ],
       ],

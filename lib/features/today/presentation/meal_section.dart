@@ -10,12 +10,14 @@ class MealSection extends StatelessWidget {
     required this.meal,
     required this.logs,
     required this.onAdd,
+    required this.onTapLog,
     super.key,
   });
 
   final MealType meal;
   final List<FoodLog> logs;
   final VoidCallback onAdd;
+  final ValueChanged<FoodLog> onTapLog;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,8 @@ class MealSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpace.s12),
-          for (final log in logs) _LogRow(log: log),
+          for (final log in logs)
+            _LogRow(log: log, onTap: () => onTapLog(log)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -88,24 +91,31 @@ class EmptyMealsRow extends StatelessWidget {
 }
 
 class _LogRow extends StatelessWidget {
-  const _LogRow({required this.log});
+  const _LogRow({required this.log, required this.onTap});
 
   final FoodLog log;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final title = log.servingLabel.isEmpty
+        ? log.label
+        : '${log.label} · ${log.servingLabel}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${log.label} · ${log.servingLabel}',
-              style: context.type.body,
-            ),
+      padding: const EdgeInsets.only(bottom: AppSpace.s4),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.touch),
+          child: Row(
+            children: [
+              Expanded(child: Text(title, style: context.type.body)),
+              const SizedBox(width: AppSpace.s8),
+              Text(formatCount(log.kcal), style: context.type.mono),
+            ],
           ),
-          Text(formatCount(log.kcal), style: context.type.mono),
-        ],
+        ),
       ),
     );
   }

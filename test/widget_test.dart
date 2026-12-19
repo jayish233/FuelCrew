@@ -30,6 +30,12 @@ final class _RecentDays implements TodayRepository {
   Future<Result<Unit>> addLogs(List<FoodLog> logs) async => const Success(unit);
 
   @override
+  Future<Result<Unit>> updateLog(FoodLog log) async => const Success(unit);
+
+  @override
+  Future<Result<Unit>> deleteLog(FoodLog log) async => const Success(unit);
+
+  @override
   Future<Result<Unit>> setWater(DateTime day, int glasses) async =>
       const Success(unit);
 }

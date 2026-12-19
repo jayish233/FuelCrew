@@ -41,19 +41,32 @@ class LocalWaterLogs extends Table {
   Set<Column<Object>> get primaryKey => {userId, logDate};
 }
 
-@DriftDatabase(tables: [LocalFoodLogs, LocalWaterLogs])
+/// `food_logs` rows deleted on this phone that the server has not removed yet.
+/// Kept until the delete uploads, so a pull cannot bring the row back.
+class PendingLogDeletes extends Table {
+  TextColumn get clientId => text()();
+  TextColumn get userId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {clientId};
+}
+
+@DriftDatabase(tables: [LocalFoodLogs, LocalWaterLogs, PendingLogDeletes])
 class LocalDb extends _$LocalDb {
   LocalDb([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'fuelcrew'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(localFoodLogs, localFoodLogs.photoPath);
+      }
+      if (from < 3) {
+        await m.createTable(pendingLogDeletes);
       }
     },
   );

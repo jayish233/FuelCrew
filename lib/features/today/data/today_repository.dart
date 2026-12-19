@@ -22,41 +22,84 @@ abstract class TodayRepository {
 
   Future<Result<Unit>> addLogs(List<FoodLog> logs);
 
+  /// Replaces an existing log (same `clientId`); syncs as an upsert.
+  Future<Result<Unit>> updateLog(FoodLog log);
+
+  /// Removes a log here and queues the server delete until it uploads.
+  Future<Result<Unit>> deleteLog(FoodLog log);
+
   Future<Result<Unit>> setWater(DateTime day, int glasses);
 }
 
-/// In-memory day for running without `.env.json`.
+/// In-memory days for running without `.env.json`. Every day opens with the
+/// same sample meals; edits and deletes only touch the day they happen on.
 final class FixtureTodayRepository implements TodayRepository {
-  FixtureTodayRepository() : _day = _fixtureDay();
-
-  TodayData _day;
+  final _days = <String, TodayData>{};
   final _changes = StreamController<TodayData>.broadcast();
 
   @override
   Stream<TodayData> watchDay(DateTime day) async* {
-    yield _day;
-    yield* _changes.stream;
+    final key = isoDay(day);
+    yield _dayFor(day);
+    yield* _changes.stream.where((d) => isoDay(d.date) == key);
   }
 
   @override
   Future<Result<Unit>> addLogs(List<FoodLog> logs) async {
-    _emit(_day.copyWith(logs: [..._day.logs, ...logs]));
+    for (final log in logs) {
+      final day = _dayFor(log.logDate);
+      _emit(day.copyWith(logs: [...day.logs, log]));
+    }
+    return const Success(unit);
+  }
+
+  @override
+  Future<Result<Unit>> updateLog(FoodLog log) async {
+    final day = _dayFor(log.logDate);
+    _emit(
+      day.copyWith(
+        logs: [
+          for (final existing in day.logs)
+            if (existing.clientId == log.clientId) log else existing,
+        ],
+      ),
+    );
+    return const Success(unit);
+  }
+
+  @override
+  Future<Result<Unit>> deleteLog(FoodLog log) async {
+    final day = _dayFor(log.logDate);
+    _emit(
+      day.copyWith(
+        logs: [
+          for (final existing in day.logs)
+            if (existing.clientId != log.clientId) existing,
+        ],
+      ),
+    );
     return const Success(unit);
   }
 
   @override
   Future<Result<Unit>> setWater(DateTime day, int glasses) async {
-    _emit(_day.copyWith(waterGlasses: glasses));
+    _emit(_dayFor(day).copyWith(waterGlasses: glasses));
     return const Success(unit);
   }
 
-  void _emit(TodayData day) => _changes.add(_day = day);
+  TodayData _dayFor(DateTime day) {
+    final date = dateOnly(day);
+    return _days.putIfAbsent(isoDay(date), () => _seedDay(date));
+  }
 
-  static final DateTime _date = DateTime(2026, 12, 4);
+  void _emit(TodayData day) {
+    _days[isoDay(day.date)] = day;
+    _changes.add(day);
+  }
 
-  static TodayData _fixtureDay() {
+  static TodayData _seedDay(DateTime date) {
     return TodayData(
-      date: _date,
+      date: date,
       streakDays: 12,
       waterGlasses: 5,
       waterGoal: waterGoal,
@@ -64,7 +107,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-oats',
           clientId: '3f1c0a2e-7b64-4d1a-9e2f-6c8b0d4a11a1',
-          logDate: _date,
+          logDate: date,
           meal: MealType.breakfast,
           label: 'Masala oats',
           servingLabel: '1 bowl',
@@ -78,7 +121,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-eggs',
           clientId: '8a2d6c41-1f90-4b77-a3e5-2d9c7b10e442',
-          logDate: _date,
+          logDate: date,
           meal: MealType.breakfast,
           label: 'Boiled eggs',
           servingLabel: '3 pcs',
@@ -92,7 +135,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-roti',
           clientId: 'b71e9a03-55c2-4f18-8d66-0a4e3c9b7721',
-          logDate: _date,
+          logDate: date,
           meal: MealType.lunch,
           label: 'Roti',
           servingLabel: '3 pcs',
@@ -106,7 +149,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-paneer',
           clientId: 'c04f2b88-6e11-4a9d-91c3-7f5a2e8d3340',
-          logDate: _date,
+          logDate: date,
           meal: MealType.lunch,
           label: 'Paneer bhurji',
           servingLabel: '150 g',
@@ -120,7 +163,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-dal',
           clientId: 'd9e83a17-2c44-4b60-a851-1f6d0c5e9982',
-          logDate: _date,
+          logDate: date,
           meal: MealType.lunch,
           label: 'Dal tadka',
           servingLabel: '1 katori',
@@ -137,7 +180,7 @@ final class FixtureTodayRepository implements TodayRepository {
         FoodLog(
           id: 'log-koshari',
           clientId: 'e2b47c90-3d1a-4f6e-8a25-9c0d7e1f4a53',
-          logDate: DateTime(2026, 12, 3),
+          logDate: DateTime(date.year, date.month, date.day - 1),
           meal: MealType.dinner,
           label: 'Koshari',
           servingLabel: '1 plate',
@@ -155,9 +198,6 @@ final class FixtureTodayRepository implements TodayRepository {
 
 /// Drift is the source of truth for the signed-in user's day; [SyncQueue]
 /// pushes every write to Supabase in the background.
-///
-/// shortcut: rows logged on another device are not pulled down, so a new
-/// install starts with an empty Today. Add a pull of today's rows if needed.
 final class LocalTodayRepository implements TodayRepository {
   LocalTodayRepository({
     required this._db,
@@ -176,7 +216,11 @@ final class LocalTodayRepository implements TodayRepository {
     return _db
         .customSelect(
           'SELECT 1',
-          readsFrom: {_db.localFoodLogs, _db.localWaterLogs},
+          readsFrom: {
+            _db.localFoodLogs,
+            _db.localWaterLogs,
+            _db.pendingLogDeletes,
+          },
         )
         .watch()
         .asyncMap((_) => _load(day));
@@ -205,6 +249,46 @@ final class LocalTodayRepository implements TodayRepository {
             createdAt: DateTime.now(),
           ),
       ], mode: InsertMode.insertOrIgnore); // same client_id twice = one log
+    });
+  });
+
+  @override
+  Future<Result<Unit>> updateLog(FoodLog log) => _write((uid) async {
+    // `synced: false` makes the queue upsert the edited row on `client_id`.
+    await (_db.update(_db.localFoodLogs)..where(
+          (t) => t.clientId.equals(log.clientId) & t.userId.equals(uid),
+        ))
+        .write(
+          LocalFoodLogsCompanion(
+            logDate: Value(isoDay(log.logDate)),
+            meal: Value(log.meal.name),
+            label: Value(log.label),
+            servingLabel: Value(log.servingLabel),
+            grams: Value(log.grams),
+            kcal: Value(log.kcal),
+            proteinG: Value(log.proteinG),
+            carbsG: Value(log.carbsG),
+            fatG: Value(log.fatG),
+            synced: const Value(false),
+          ),
+        );
+  });
+
+  @override
+  Future<Result<Unit>> deleteLog(FoodLog log) => _write((uid) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.localFoodLogs)..where(
+            (t) => t.clientId.equals(log.clientId) & t.userId.equals(uid),
+          ))
+          .go();
+      await _db
+          .into(_db.pendingLogDeletes)
+          .insertOnConflictUpdate(
+            PendingLogDeletesCompanion.insert(
+              clientId: log.clientId,
+              userId: uid,
+            ),
+          );
     });
   });
 

@@ -76,6 +76,12 @@ final class _FakeToday implements TodayRepository {
   }
 
   @override
+  Future<Result<Unit>> updateLog(FoodLog log) => throw UnimplementedError();
+
+  @override
+  Future<Result<Unit>> deleteLog(FoodLog log) => throw UnimplementedError();
+
+  @override
   Future<Result<Unit>> setWater(DateTime day, int glasses) =>
       throw UnimplementedError();
 }
